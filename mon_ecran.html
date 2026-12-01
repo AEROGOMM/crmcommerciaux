@@ -2190,6 +2190,34 @@ let tickerResize; window.addEventListener('resize', ()=>{ clearTimeout(tickerRes
 updateGreet(); tick(); setInterval(tick, 30000);
 startAuto();
 loadAll();
+
+// ===== Un seul onglet par CRM =====
+// Chaque lien « ouvrir dans un nouvel onglet » reçoit un nom d'onglet propre à la page visée
+// (ex. leads_commerciaux.html). Si cet onglet est déjà ouvert, on le réutilise au lieu d'en
+// créer un nouveau ; s'il affiche déjà la bonne page, on le remet simplement au premier plan
+// (sans recharger, pour garder les filtres en cours).
+// Ctrl+clic / clic molette : comportement normal de Chrome (nouvel onglet).
+document.addEventListener('click', e => {
+  if(e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  const a = e.target.closest && e.target.closest('a[target="_blank"]');
+  if(!a || !a.href) return;
+  let u;
+  try { u = new URL(a.href, location.href); } catch(_) { return; }
+  if(!/^https?:$/.test(u.protocol)) return;
+  const nom = 'aerogomm_' + (u.host + u.pathname).replace(/[^a-z0-9]+/gi, '_');
+  e.preventDefault();
+  let w = null;
+  try { w = window.open('', nom); } catch(_) {}
+  if(!w){ location.href = u.href; return; }   // fenêtres bloquées : on ouvre ici
+  try {
+    const cur = w.location.href;
+    const memePage = cur !== 'about:blank' && new URL(cur).pathname === u.pathname;
+    if(!memePage || (u.search && new URL(cur).search !== u.search)) w.location.href = u.href;
+  } catch(_) {
+    w.location.href = u.href;                  // page d'un autre site : on la recharge
+  }
+  try { w.focus(); } catch(_) {}
+}, true);
 </script>
 </body>
 </html>
