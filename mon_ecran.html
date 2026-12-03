@@ -77,6 +77,19 @@
   .greet{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:10px;}
   .greet h2{font-size:20px;font-weight:800;}
   .greet .date{color:var(--muted);font-size:13px;text-transform:capitalize;}
+  /* Pavés trésorerie (à la hauteur de « Bonjour David ») */
+  .greet{align-items:center;}
+  .tj-wrap{display:flex;gap:10px;flex-wrap:wrap;}
+  .tj{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--ok);
+    border-radius:var(--radius);padding:6px 12px;text-decoration:none;color:var(--text);min-width:230px;}
+  .tj:hover{border-color:var(--border2);}
+  .tj.neg{border-left-color:var(--late);}
+  .tj .tj-lbl{font-size:10px;font-weight:700;letter-spacing:1.2px;color:var(--muted);text-transform:uppercase;white-space:nowrap;}
+  .tj .tj-val{font-family:'DM Mono',monospace;font-size:20px;font-weight:500;line-height:1.2;color:var(--ok);white-space:nowrap;}
+  .tj.neg .tj-val{color:var(--late);}
+  .tj .tj-hint{font-size:10.5px;color:var(--muted);white-space:nowrap;}
+  .tj .tj-ico{font-size:20px;}
+  .tj .tj-warn{color:var(--warn);font-weight:700;}
   .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px;}
   .kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;}
   .kpi .lbl{font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;white-space:nowrap;}
@@ -421,6 +434,7 @@
     .wrap{padding:10px 10px 12px;}
     .greet{margin-bottom:8px;}
     .greet h2{font-size:17px;}
+    .tj-wrap{width:100%;order:3;} .tj{flex:1 1 0;min-width:0;padding:5px 8px;gap:6px;} .tj .tj-ico{display:none;} .tj .tj-val{font-size:16px;} .tj .tj-hint{white-space:normal;}
     .greet .date{font-size:12px;}
     .kpis{gap:6px;margin-bottom:10px;}
     .kpi{padding:7px 8px;}
@@ -511,6 +525,16 @@
 <div class="wrap">
   <div class="greet">
     <h2 id="greetTxt">Bonjour David</h2>
+    <div class="tj-wrap">
+      <a class="tj" id="tjJour" href="https://aerogomm.github.io/tresorerie2026/" target="_blank" rel="noopener" title="Solde de trésorerie à ce jour (opérations du mois datées jusqu'à aujourd'hui)">
+        <span class="tj-ico">💶</span>
+        <span><span class="tj-lbl">Trésorerie du jour</span><br><span class="tj-val" id="tjJourVal">…</span><br><span class="tj-hint" id="tjJourHint">&nbsp;</span></span>
+      </a>
+      <a class="tj" id="tjFin" href="https://aerogomm.github.io/tresorerie2026/" target="_blank" rel="noopener" title="Solde prévu au dernier jour du mois (toutes les opérations du mois, prévues comprises)">
+        <span class="tj-ico">📅</span>
+        <span><span class="tj-lbl" id="tjFinLbl">Fin de mois</span><br><span class="tj-val" id="tjFinVal">…</span><br><span class="tj-hint" id="tjFinHint">&nbsp;</span></span>
+      </a>
+    </div>
     <span class="date" id="dateTxt"></span>
   </div>
 
@@ -870,10 +894,65 @@ async function loadAll(){
     }),
     ...Object.values(BLOCS).map(loadBloc),
     loadJauge().then(loadVenteJauge).then(loadImminents).then(loadConso),
-    loadReseau()
+    loadReseau(),
+    loadTresoJour()
   ]);
   tiles.classList.remove('loading');
   renderAll();
+}
+
+/* ---------- Pavés « Trésorerie du jour » et « Fin de mois » ----------
+   Source : table Tresorerie_Mouvements (alimentée par la fiche trésorerie du Drive).
+   L'onglet du mois commence par le report du solde (ligne « COMPTE N°1 », en Entrée),
+   donc : solde = Σ Entrées − Σ Sorties des lignes du mois.
+   - Trésorerie du jour = lignes datées jusqu'à aujourd'hui (date d'encaissement/paiement, sinon date)
+   - Fin de mois        = toutes les lignes du mois, prévisions comprises            */
+async function loadTresoJour(){
+  const now = new Date(), m = now.getMonth()+1, y = now.getFullYear();
+  const debut = new Date(y, m-1, 1), fin = new Date(y, m, 0);
+  const elJ = document.getElementById('tjJourVal'), elF = document.getElementById('tjFinVal');
+  document.getElementById('tjFinLbl').textContent = 'Fin de mois (' + fin.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'}) + ')';
+  if(!cfg.token){ elJ.textContent = elF.textContent = '—'; return; }
+  try{
+    const recs = await atList('Tresorerie_Mouvements',
+      ['Mois','Date','DateEncaissementPrevue','Type','Montant','Origine','VerifieBanque','Libelle'], '{Mois}='+m);
+    // Garde-fou : on ne garde que les lignes de cette année (l'onglet peut reprendre des impayés des 2 mois précédents)
+    const mini = ymd(addDays(debut,-70)), maxi = ymd(addDays(fin,31));
+    const lignes = recs.map(r=>{
+      const f = r.fields, d = String(f.DateEncaissementPrevue || f.Date || '').slice(0,10);
+      const t = String(f.Type||'').toUpperCase().charAt(0);
+      const mt = Number(f.Montant)||0;
+      return { d, t, mt, v: t==='E' ? mt : (t==='D' ? -mt : 0), bq: !!f.VerifieBanque, orig: f.Origine||'', lib: f.Libelle||'' };
+    }).filter(l => l.d && l.d >= mini && l.d <= maxi && l.v !== 0);
+
+    const somme = arr => arr.reduce((a,l)=>a+l.v, 0);
+    const jour = lignes.filter(l => l.d <= TODAY);
+    const aVenir = lignes.filter(l => l.d > TODAY);
+    const soldeJour = somme(jour), soldeFin = somme(lignes), soldeBanque = somme(lignes.filter(l=>l.bq));
+    const entrees = aVenir.filter(l=>l.v>0).reduce((a,l)=>a+l.v,0), sorties = -aVenir.filter(l=>l.v<0).reduce((a,l)=>a+l.v,0);
+
+    // Doublons possibles : même date, même sens, même montant, dont au moins une ligne venue de Gestion chantiers
+    const grp = {};
+    lignes.forEach(l=>{ const k = l.d+'|'+l.t+'|'+l.mt; (grp[k] = grp[k] || []).push(l); });
+    const doublons = Object.values(grp).filter(g => g.length > 1 && g.some(l => l.orig === 'Chantier'));
+
+    const pose = (id, val) => {
+      document.getElementById(id+'Val').textContent = euro(val);
+      document.getElementById(id).classList.toggle('neg', val < 0);
+    };
+    pose('tjJour', soldeJour);
+    pose('tjFin', soldeFin);
+    document.getElementById('tjJourHint').textContent = 'dont rapproché banque : ' + euro(soldeBanque);
+    const hF = document.getElementById('tjFinHint');
+    hF.innerHTML = '+' + esc(euro(entrees)) + ' / −' + esc(euro(sorties)) + ' à venir'
+      + (doublons.length ? ' <span class="tj-warn">⚠ ' + doublons.length + ' doublon' + (doublons.length>1?'s':'') + ' ?</span>' : '');
+    document.getElementById('tjFin').title = 'Solde prévu au ' + fin.toLocaleDateString('fr-FR') + ' (toutes les opérations du mois, prévues comprises)'
+      + (doublons.length ? '\n\n⚠ Lignes en double possibles (même date, même montant) :\n' + doublons.map(g => '• ' + g[0].d.split('-').reverse().join('/') + ' — ' + euro(g[0].mt) + ' × ' + g.length + ' — ' + g[0].lib).join('\n') : '');
+  }catch(e){
+    elJ.textContent = elF.textContent = '—';
+    document.getElementById('tjJourHint').textContent = 'trésorerie indisponible';
+    document.getElementById('tjJour').title = e.message;
+  }
 }
 
 /* ---------- Tri : retard d'abord, puis créneau ---------- */
