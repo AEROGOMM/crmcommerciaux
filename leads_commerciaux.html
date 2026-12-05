@@ -688,6 +688,22 @@
         <input type="text" id="f_libelle_operation" placeholder="Ex : Portail, Ravalement façade, Terrasse…">
         <p class="hint" style="margin-top:4px;">Utile si ce client a plusieurs chantiers en cours en parallèle — permet de les distinguer d'un coup d'œil dans les listes.</p>
       </div>
+      <div class="field">
+        <label>Origine du lead (d'où vient ce contact ?)</label>
+        <select id="f_origine_lead">
+          <option value="">— Non renseignée —</option>
+          <option>Google Ads</option>
+          <option>Facebook / Instagram</option>
+          <option>Site internet (naturel)</option>
+          <option>Réseau AEROGOMM</option>
+          <option>Client récurrent</option>
+          <option>Bouche-à-oreille</option>
+          <option>Prescripteur / partenaire</option>
+          <option>Prospection (appel / mail)</option>
+          <option>Autre / inconnu</option>
+        </select>
+        <p class="hint" style="margin-top:4px;">Sert à mesurer le chiffre d'affaires rapporté par chaque canal (Google Ads, Facebook…).</p>
+      </div>
       <div class="row2">
         <div class="field">
           <label>Téléphone</label>
@@ -1133,7 +1149,7 @@ const FIELD = {
   rdvTech:"RdvTechProgramme", dateRdvTech:"DateHeureRdvTech",
   prestationLocation:"PrestationLocation", autoliquidation:"AutoliquidationTVA",
   demandeDevisLucas:"DemandeDevisLucas", devisLucasHisto:"DevisLucasHistorique",
-  evaluation:"EvaluationPrestation"
+  evaluation:"EvaluationPrestation", origineLead:"OrigineLead"
 };
 /* =========================================================
    ÉVALUATION DE LA PRESTATION — coûts journaliers et marge
@@ -3486,6 +3502,7 @@ function openLeadModal(id){
   $("f_entreprise").value = l?.[FIELD.entreprise] || "";
   $("f_interlocuteur").value = l?.[FIELD.interlocuteur] || "";
   $("f_libelle_operation").value = l?.[FIELD.libelleOperation] || "";
+  $("f_origine_lead").value = l?.[FIELD.origineLead] || "";
   $("f_telephone").value = l?.[FIELD.tel] || "";
   setTimeout(majBoutonsAppelFiche, 0);
   $("f_email").value = l?.[FIELD.email] || "";
@@ -3585,6 +3602,7 @@ function readLeadForm(){
     [FIELD.entreprise]: $("f_entreprise").value.trim(),
     [FIELD.interlocuteur]: $("f_interlocuteur").value.trim(),
     [FIELD.libelleOperation]: $("f_libelle_operation").value.trim(),
+    [FIELD.origineLead]: $("f_origine_lead").value || null,
     [FIELD.tel]: $("f_telephone").value.trim(),
     [FIELD.email]: $("f_email").value.trim(),
     [FIELD.adresse]: $("f_adresse").value.trim(),
