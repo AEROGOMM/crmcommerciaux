@@ -292,6 +292,70 @@
     font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;}
   .note-move:hover{background:#E3EEE1;}
   #noteBg button:disabled,#noteBg textarea:disabled{opacity:.5;cursor:default;}
+
+  /* ---------- Page « Abonnements IA » ---------- */
+  .btn-ia{background:#A87DC4;color:#000;}
+  .btn-ia:hover{opacity:.9;}
+  .ia-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:46;padding:20px;}
+  .ia-bg.show{display:flex;}
+  .ia-page{background:var(--bg);border:1px solid var(--border);border-radius:10px;width:100%;max-width:1180px;height:92vh;display:flex;flex-direction:column;overflow:hidden;}
+  .ia-head{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--border);flex-wrap:wrap;}
+  .ia-head h2{font-size:18px;font-weight:800;margin-right:auto;}
+  .ia-taux{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;}
+  .ia-taux input{width:64px;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:5px 6px;font-family:'DM Mono',monospace;text-align:right;}
+  .ia-x{background:none;border:1px solid var(--border);color:var(--muted);border-radius:6px;font-size:16px;width:32px;height:32px;cursor:pointer;}
+  .ia-x:hover{color:var(--text);border-color:var(--border2);}
+  .ia-form{display:none;grid-template-columns:1.2fr 110px 1fr 2fr auto;gap:10px;align-items:end;padding:12px 16px;background:var(--surface2);border-bottom:1px solid var(--border);}
+  .ia-form.show{display:grid;}
+  .ia-form .ia-lbl{display:block;font-size:9.5px;font-weight:700;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin-bottom:3px;}
+  .ia-form input,.ia-form select{width:100%;background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:6px 8px;font-size:13px;font-family:inherit;}
+  .ia-f-btns{display:flex;gap:6px;} .ia-f-info{grid-column:1 / -1;font-size:11.5px;color:var(--muted);}
+  .ia-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:12px 16px 4px;}
+  .ia-sum .kpi .val{font-size:21px;}
+  .ia-sum .kpi.pos .val{color:var(--ok);} .ia-sum .kpi.neg .val{color:var(--late);}
+  .ia-list{flex:1;min-height:0;overflow:auto;padding:10px 16px 16px;display:flex;flex-direction:column;gap:10px;}
+  .ia-card{background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--ok);border-radius:var(--radius);padding:10px 12px;
+    display:grid;grid-template-columns:minmax(170px,1.3fr) 110px 110px 110px minmax(150px,1fr) minmax(170px,1.1fr) 28px;gap:10px;align-items:start;}
+  .ia-card.st-verif{border-left-color:var(--warn);} .ia-card.st-arret{border-left-color:var(--border2);opacity:.6;}
+  .ia-card .ia-lbl{display:block;font-size:9px;font-weight:700;letter-spacing:.5px;overflow:hidden;text-overflow:ellipsis;color:var(--muted);text-transform:uppercase;margin-bottom:3px;white-space:nowrap;}
+  .ia-card input,.ia-card select,.ia-card textarea{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:5px 7px;font-size:12.5px;font-family:inherit;}
+  .ia-card input[type=number]{font-family:'DM Mono',monospace;text-align:right;}
+  .ia-card textarea{resize:vertical;min-height:52px;line-height:1.35;}
+  .ia-card input:focus,.ia-card select:focus,.ia-card textarea:focus{outline:none;border-color:var(--accent);}
+  .ia-nom{font-weight:800;font-size:14px;background:transparent !important;border-color:transparent !important;padding:2px 0 !important;}
+  .ia-nom:hover,.ia-nom:focus{border-color:var(--border) !important;padding:2px 6px !important;}
+  .ia-sel{display:flex;gap:6px;margin-top:4px;}
+  .ia-txts{grid-column:1 / 6;display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .ia-renta{font-family:'DM Mono',monospace;font-size:15px;}
+  .ia-renta small{display:block;font-family:'Syne',sans-serif;font-size:11px;color:var(--muted);margin-top:2px;line-height:1.3;}
+  .ia-renta.ok{color:var(--ok);} .ia-renta.moy{color:var(--warn);} .ia-renta.ko{color:var(--late);} .ia-renta.nc{color:var(--muted);font-size:12px;}
+  .ia-treso{font-size:11.5px;color:var(--muted);line-height:1.45;grid-column:6 / 8;}
+  .ia-treso b{color:var(--text);font-weight:600;}
+  .ia-treso .warn{color:var(--warn);font-weight:700;}
+  .ia-avis{grid-column:1 / 6;background:var(--tiers-bg);border:1px solid #4a3360;border-radius:6px;padding:7px 10px;font-size:12px;line-height:1.45;color:var(--text);}
+  .ia-avis b{color:var(--tiers);font-weight:700;} .ia-avis i{color:var(--muted);}
+  .ia-c-mot{grid-column:6 / 7;} .ia-c-del{grid-column:7;align-self:end;justify-self:end;}
+  .ia-del{background:none;border:none;color:var(--muted);font-size:15px;cursor:pointer;padding:2px;}
+  .ia-del:hover{color:var(--late);}
+  .ia-status{font-size:11px;color:var(--muted);min-width:90px;text-align:right;}
+  .ia-status.err{color:var(--late);}
+  .ia-empty{color:var(--muted);text-align:center;padding:40px 10px;}
+  @media (max-width:1000px){
+    .ia-card{grid-template-columns:1fr 1fr 1fr;}
+    .ia-card > .ia-c-nom{grid-column:1 / -1;}
+    .ia-avis{grid-column:1 / -1;}
+    .ia-c-mot{grid-column:1 / -2;} .ia-c-del{grid-column:-2 / -1;}
+    .ia-txts{grid-column:1 / -1;grid-template-columns:1fr;}
+    .ia-treso{grid-column:1 / -1;}
+    .ia-sum{grid-template-columns:1fr 1fr;}
+    .ia-form{grid-template-columns:1fr 1fr;} .ia-f-util,.ia-f-btns{grid-column:1 / -1;}
+  }
+  @media (max-width:700px){
+    .ia-bg{padding:0;} .ia-page{height:100%;border-radius:0;}
+    .ia-card{grid-template-columns:1fr 1fr;}
+    .ia-head h2{font-size:16px;}
+    #btnIA .txt{display:none;}
+  }
   .idee-del{flex-shrink:0;width:26px;height:26px;border-radius:6px;border:1px solid transparent;background:transparent;
     color:var(--late);font-size:15px;font-weight:800;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;}
   .idee-del:hover{background:var(--late-bg);border-color:var(--late);}
@@ -518,6 +582,7 @@
       <option value="Carole">Carole</option>
       <option value="Jérôme">Jérôme</option>
     </select>
+    <button class="btn btn-ia" id="btnIA" title="Mes abonnements IA : coût, utilité, rentabilité">🤖 <span class="txt">Abonnements IA</span></button>
     <a class="btn btn-objectifs" id="btnObjectifs" href="https://aerogomm.github.io/crmcommerciaux/objectifs.html" title="Mes objectifs, mon planning et mes règles d'or">🎯 <span class="txt">Objectifs</span></a>
     <a class="btn btn-taches" id="btnTaches" href="https://aerogomm.github.io/crm-prospection/tous_dossiers.html" title="Ouvrir toutes les tâches du jour (tous les CRM)">📋 <span class="txt">Tâches du jour</span></a>
     <button class="btn btn-primary" id="btnRefresh" title="Actualiser">⟳ <span class="txt">Actualiser</span></button>
@@ -717,6 +782,34 @@
 </div>
 
 <div class="toast" id="toast"></div>
+
+<!-- ===== Page « Abonnements IA » ===== -->
+<div class="ia-bg" id="iaBg">
+  <div class="ia-page" role="dialog" aria-label="Abonnements IA">
+    <div class="ia-head">
+      <h2>🤖 Abonnements IA</h2>
+      <label class="ia-taux" title="Sert à chiffrer le temps gagné">Ma valeur horaire <input type="number" id="iaTaux" min="0" step="1"> €/h</label>
+      <span class="ia-status" id="iaStatus"></span>
+      <button class="btn btn-primary" id="iaAdd">+ Ajouter</button>
+      <button class="ia-x" id="iaClose" title="Fermer">✕</button>
+    </div>
+    <div class="ia-form" id="iaForm">
+      <div><span class="ia-lbl">Nom de l'abonnement *</span><input id="iaFNom" placeholder="ex. Midjourney"></div>
+      <div><span class="ia-lbl">Prix / mois TTC</span><input id="iaFPrix" type="number" step="0.01" min="0" placeholder="€"></div>
+      <div><span class="ia-lbl">Catégorie</span><select id="iaFCat"><option value=""></option><option>Assistant IA</option><option>Vidéo / image</option><option>Formation</option><option>Données / automatisation</option><option>Téléphonie</option><option>Stockage</option><option>Autre</option></select></div>
+      <div class="ia-f-util"><span class="ia-lbl">À quoi il sert</span><input id="iaFUtil" placeholder="ex. créer les visuels des publications Facebook"></div>
+      <div class="ia-f-btns"><button class="btn btn-ghost" id="iaFCancel">Annuler</button><button class="btn btn-primary" id="iaFOk">Ajouter</button></div>
+      <div class="ia-f-info">🤖 Claude complétera l'avis de rentabilité à la prochaine mise à jour (prix réel prélevé, utilisation, conseil garder / résilier).</div>
+    </div>
+    <div class="ia-sum">
+      <div class="kpi"><div class="lbl">Coût mensuel</div><div class="val" id="iaCout">–</div><div class="hint" id="iaCoutHint">abonnements en cours</div></div>
+      <div class="kpi"><div class="lbl">Coût sur 12 mois</div><div class="val" id="iaAn">–</div><div class="hint">si rien ne change</div></div>
+      <div class="kpi"><div class="lbl">Gain estimé / mois</div><div class="val" id="iaGain">–</div><div class="hint">temps gagné × valeur horaire + CA</div></div>
+      <div class="kpi" id="iaBilanK"><div class="lbl">Bilan / mois</div><div class="val" id="iaBilan">–</div><div class="hint" id="iaBilanHint">gain − coût</div></div>
+    </div>
+    <div class="ia-list" id="iaList"><div class="ia-empty">Chargement…</div></div>
+  </div>
+</div>
 
 <script>
 /* =========================================================
@@ -958,6 +1051,174 @@ async function loadTresoJour(){
     document.getElementById('tjJour').title = e.message;
   }
 }
+
+/* ---------- Page « Abonnements IA » ----------
+   Table Airtable « AbonnementsIA » : Nom, Categorie, Statut, PrixMensuelTTC, Utilite,
+   HeuresGagneesMois, CAGenereMois, MotCleTreso, Note.
+   Rentabilité = (heures gagnées × valeur horaire + CA généré) ÷ prix mensuel.
+   Les prélèvements sont retrouvés dans Tresorerie_Mouvements grâce aux mots du libellé (MotCleTreso). */
+const IA_TABLE = 'AbonnementsIA';
+const IA_CATS = ['Assistant IA','Vidéo / image','Formation','Données / automatisation','Téléphonie','Stockage','Autre'];
+const IA_STATUTS = ['Actif','À vérifier','Arrêté'];
+let IA = [], IA_TRESO = [];
+const iaTaux = () => numCfg('ia_taux', 30);
+const eur2 = n => (Number(n)||0).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+
+function iaStatus(t, err){ const el=document.getElementById('iaStatus'); el.textContent=t||''; el.classList.toggle('err',!!err); }
+
+async function openIA(){
+  document.getElementById('iaBg').classList.add('show');
+  document.getElementById('iaTaux').value = iaTaux();
+  if(!cfg.token){ document.getElementById('iaList').innerHTML = '<div class="ia-empty">Renseignez le jeton Airtable dans ⚙ Configuration.</div>'; return; }
+  iaStatus('chargement…');
+  try{
+    const depuis = ymd(addDays(new Date(), -200));
+    const [abos, treso] = await Promise.all([
+      atList(IA_TABLE, ['Nom','Categorie','Statut','PrixMensuelTTC','Utilite','HeuresGagneesMois','CAGenereMois','MotCleTreso','Note','AvisRentabilite','DateAvis']),
+      atList('Tresorerie_Mouvements', ['Libelle','Montant','Date','DateEncaissementPrevue','Type'],
+        "AND({Type}='D', IS_AFTER(IF({DateEncaissementPrevue},{DateEncaissementPrevue},{Date}), '"+depuis+"'))").catch(()=>[])
+    ]);
+    IA = abos;
+    // une seule ligne par prélèvement (la table peut contenir des lignes en double)
+    const vu = new Set();
+    IA_TRESO = treso.map(r=>({ lib:String(r.fields.Libelle||'').toUpperCase(), mt:Number(r.fields.Montant)||0,
+        d:String(r.fields.DateEncaissementPrevue||r.fields.Date||'').slice(0,10) }))
+      .filter(l=>{ const k=l.lib+'|'+l.mt+'|'+l.d; if(!l.d || vu.has(k)) return false; vu.add(k); return true; });
+    iaStatus('');
+  }catch(e){ iaStatus('erreur de chargement', true); document.getElementById('iaList').innerHTML = '<div class="ia-empty">'+esc(e.message)+'</div>'; return; }
+  renderIA();
+}
+function closeIA(){ document.getElementById('iaBg').classList.remove('show'); }
+
+function iaPrelev(motcle){
+  const mots = String(motcle||'').toUpperCase().split('|').map(m=>m.trim()).filter(Boolean);
+  if(!mots.length) return [];
+  return IA_TRESO.filter(l=>mots.some(m=>l.lib.includes(m))).sort((a,b)=>b.d.localeCompare(a.d));
+}
+function iaGain(f){ return (Number(f.HeuresGagneesMois)||0)*iaTaux() + (Number(f.CAGenereMois)||0); }
+
+function iaRenta(f){
+  const prix = Number(f.PrixMensuelTTC)||0, gain = iaGain(f);
+  if(f.Statut==='Arrêté') return {cls:'nc', html:'—<small>abonnement arrêté</small>'};
+  if(!prix) return {cls:'nc', html:'Prix à compléter'};
+  if(!gain) return {cls:'nc', html:'Non chiffrée<small>indiquez le temps gagné ou le CA généré</small>'};
+  const r = gain/prix;
+  const txt = '×'+r.toLocaleString('fr-FR',{maximumFractionDigits:1});
+  const det = euro(gain)+' gagnés pour '+eur2(prix);
+  if(r>=2) return {cls:'ok', html:txt+'<small>✅ Rentable — '+det+'</small>'};
+  if(r>=1) return {cls:'moy', html:txt+'<small>🟡 Juste rentable — '+det+'</small>'};
+  return {cls:'ko', html:txt+'<small>🔴 Pas rentable — '+det+'</small>'};
+}
+
+function renderIA(){
+  const ordre = s => ({'Actif':0,'À vérifier':1,'Arrêté':2}[s] ?? 1);
+  IA.sort((a,b)=> ordre(a.fields.Statut)-ordre(b.fields.Statut) || (Number(b.fields.PrixMensuelTTC)||0)-(Number(a.fields.PrixMensuelTTC)||0));
+  const enCours = IA.filter(r=>r.fields.Statut!=='Arrêté');
+  const cout = enCours.reduce((a,r)=>a+(Number(r.fields.PrixMensuelTTC)||0),0);
+  const gain = enCours.reduce((a,r)=>a+iaGain(r.fields),0);
+  const aCompleter = enCours.filter(r=>!Number(r.fields.PrixMensuelTTC)).length;
+  document.getElementById('iaCout').textContent = eur2(cout);
+  document.getElementById('iaCoutHint').textContent = enCours.length+' en cours'+(aCompleter?' — '+aCompleter+' prix à compléter':'');
+  document.getElementById('iaAn').textContent = euro(cout*12);
+  document.getElementById('iaGain').textContent = euro(gain);
+  const bil = gain-cout, k = document.getElementById('iaBilanK');
+  document.getElementById('iaBilan').textContent = (bil>=0?'+':'')+euro(bil);
+  k.classList.toggle('pos', gain>0 && bil>=0); k.classList.toggle('neg', gain>0 && bil<0);
+  document.getElementById('iaBilanHint').textContent = gain ? 'gain − coût' : 'renseignez le temps gagné pour chiffrer';
+
+  const opt = (list, v) => list.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('');
+  const html = IA.map(r=>{
+    const f = r.fields, R = iaRenta(f), pr = iaPrelev(f.MotCleTreso);
+    const st = f.Statut==='Arrêté' ? 'st-arret' : (f.Statut==='Actif' ? '' : 'st-verif');
+    let treso = '<span class="ia-lbl">Vu en trésorerie</span>';
+    if(!String(f.MotCleTreso||'').trim()) treso += 'Indiquez les mots du libellé bancaire ci-dessous.';
+    else if(!pr.length) treso += 'Aucun prélèvement sur les 6 derniers mois.';
+    else{
+      const d = pr[0].d, jours = Math.round((new Date(TODAY)-new Date(d))/864e5);
+      const tot = pr.reduce((a,l)=>a+l.mt,0);
+      treso += `Dernier : <b>${d.split('-').reverse().join('/')}</b> — <b>${eur2(pr[0].mt)}</b><br>6 mois : ${eur2(tot)} (${pr.length} prélèv.)`;
+      if(f.Statut==='Actif' && jours>45) treso += `<br><span class="warn">⚠ plus rien depuis ${jours} jours</span>`;
+      if(f.Statut==='Arrêté' && jours<35) treso += `<br><span class="warn">⚠ encore prélevé récemment</span>`;
+    }
+    return `<div class="ia-card ${st}" data-id="${r.id}">
+      <div class="ia-c-nom"><input class="ia-nom" data-f="Nom" value="${esc(f.Nom||'')}" placeholder="Nom de l'abonnement">
+        <div class="ia-sel"><select data-f="Statut">${opt(IA_STATUTS, f.Statut||'À vérifier')}</select><select data-f="Categorie"><option value=""></option>${opt(IA_CATS, f.Categorie)}</select></div></div>
+      <div><span class="ia-lbl">Prix / mois TTC</span><input type="number" step="0.01" min="0" data-f="PrixMensuelTTC" value="${f.PrixMensuelTTC??''}" placeholder="€"></div>
+      <div><span class="ia-lbl">Heures gagnées/mois</span><input type="number" step="0.5" min="0" data-f="HeuresGagneesMois" value="${f.HeuresGagneesMois??''}" placeholder="h"></div>
+      <div><span class="ia-lbl">CA généré/mois</span><input type="number" step="1" min="0" data-f="CAGenereMois" value="${f.CAGenereMois??''}" placeholder="€"></div>
+      <div><span class="ia-lbl">Rentabilité</span><div class="ia-renta ${R.cls}">${R.html}</div></div>
+      <div class="ia-treso">${treso}</div>
+      <div class="ia-txts">
+        <div><span class="ia-lbl">Utilité</span><textarea data-f="Utilite" placeholder="À quoi sert cet abonnement ?">${esc(f.Utilite||'')}</textarea></div>
+        <div><span class="ia-lbl">Note</span><textarea data-f="Note" placeholder="Remarques, échéance, compte utilisé…">${esc(f.Note||'')}</textarea></div>
+      </div>
+      <div class="ia-avis">🤖 <b>Avis de rentabilité${f.DateAvis ? ' — mis à jour le '+esc(String(f.DateAvis).split('-').reverse().join('/')) : ''}</b><br>${f.AvisRentabilite ? esc(f.AvisRentabilite).replace(/\n/g,'<br>') : '<i>En attente : Claude fera l\'analyse à la prochaine mise à jour.</i>'}</div>
+      <div class="ia-c-mot"><span class="ia-lbl">Mots du libellé bancaire</span><input data-f="MotCleTreso" value="${esc(f.MotCleTreso||'')}" placeholder="ex. ANTHROPIC|CLAUDE"></div>
+      <div class="ia-c-del"><button class="ia-del" data-del title="Supprimer cet abonnement">🗑</button></div>
+    </div>`;
+  }).join('');
+  document.getElementById('iaList').innerHTML = html || '<div class="ia-empty">Aucun abonnement. Cliquez sur « + Ajouter ».</div>';
+}
+
+async function iaSave(el){
+  const card = el.closest('.ia-card'); if(!card) return;
+  const id = card.dataset.id, champ = el.dataset.f;
+  let v = el.value;
+  if(el.type==='number') v = v==='' ? null : Number(v);
+  else if(el.tagName==='SELECT') v = v || null;
+  const rec = IA.find(r=>r.id===id); if(!rec) return;
+  if((rec.fields[champ]??null) === v || (rec.fields[champ]===undefined && (v===''||v===null))) return;
+  iaStatus('enregistrement…');
+  try{
+    await atPatch(IA_TABLE, id, {[champ]: v});
+    if(v===null || v==='') delete rec.fields[champ]; else rec.fields[champ] = v;
+    iaStatus('✓ enregistré'); setTimeout(()=>iaStatus(''), 1500);
+    if(['Statut','PrixMensuelTTC','HeuresGagneesMois','CAGenereMois','MotCleTreso'].includes(champ)){
+      const pos = document.getElementById('iaList').scrollTop; renderIA(); document.getElementById('iaList').scrollTop = pos;
+    }
+  }catch(e){ iaStatus('✗ non enregistré', true); console.error(e); }
+}
+
+document.getElementById('btnIA').onclick = openIA;
+document.getElementById('iaClose').onclick = closeIA;
+document.getElementById('iaBg').addEventListener('mousedown', e=>{ if(e.target.id==='iaBg') closeIA(); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && document.getElementById('iaBg').classList.contains('show')) closeIA(); });
+document.getElementById('iaList').addEventListener('change', e=>{ if(e.target.dataset.f) iaSave(e.target); });
+document.getElementById('iaList').addEventListener('click', async e=>{
+  if(!e.target.closest('[data-del]')) return;
+  const card = e.target.closest('.ia-card'), rec = IA.find(r=>r.id===card.dataset.id);
+  if(!confirm('Supprimer « '+(rec.fields.Nom||'cet abonnement')+' » de la liste ?\n\n(Pour un abonnement résilié, vous pouvez plutôt le passer en « Arrêté ».)')) return;
+  try{ await atDelete(IA_TABLE, rec.id); IA = IA.filter(r=>r!==rec); renderIA(); }catch(err){ iaStatus('✗ suppression impossible', true); }
+});
+document.getElementById('iaAdd').onclick = ()=>{
+  const f = document.getElementById('iaForm'); f.classList.toggle('show');
+  if(f.classList.contains('show')) document.getElementById('iaFNom').focus();
+};
+document.getElementById('iaFCancel').onclick = ()=> document.getElementById('iaForm').classList.remove('show');
+document.getElementById('iaFOk').onclick = async ()=>{
+  const nom = document.getElementById('iaFNom').value.trim();
+  if(!nom){ document.getElementById('iaFNom').focus(); return; }
+  const prix = document.getElementById('iaFPrix').value;
+  const champs = { Nom:nom, Statut:'Actif',
+    Categorie: document.getElementById('iaFCat').value || null,
+    Utilite: document.getElementById('iaFUtil').value.trim() || null,
+    PrixMensuelTTC: prix==='' ? null : Number(prix),
+    MotCleTreso: nom.toUpperCase().split(/[\s(]/)[0] };
+  Object.keys(champs).forEach(k=>{ if(champs[k]===null) delete champs[k]; });
+  const btn = document.getElementById('iaFOk'); btn.disabled = true;
+  try{
+    const r = await atCreate(IA_TABLE, champs);
+    IA.unshift(r); renderIA();
+    ['iaFNom','iaFPrix','iaFUtil'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('iaFCat').value='';
+    document.getElementById('iaForm').classList.remove('show');
+    iaStatus('✓ ajouté'); setTimeout(()=>iaStatus(''), 1500);
+  }catch(e){ iaStatus('✗ ajout impossible', true); }
+  btn.disabled = false;
+};
+document.getElementById('iaTaux').addEventListener('change', e=>{
+  localStorage.setItem(LS('ia_taux'), e.target.value); renderIA();
+});
 
 /* ---------- Tri : retard d'abord, puis créneau ---------- */
 function crenIdx(c){ const i=CRENEAUX.indexOf(c); return i<0?99:i; }
