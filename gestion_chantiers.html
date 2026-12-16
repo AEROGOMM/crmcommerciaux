@@ -373,16 +373,30 @@
           <div class="hint" id="f_acompte_ht" style="margin-top:3px;"></div>
         </div>
         <div class="field">
-          <label>Date de réception acompte</label>
+          <label id="f_date_acompte_label">Date de réception acompte</label>
           <input type="date" id="f_date_acompte">
         </div>
       </div>
       <div class="checkbox-row" style="justify-content:space-between;">
         <div style="display:flex;align-items:center;gap:8px;">
           <input type="checkbox" id="f_acompte_recu">
-          <label style="margin-bottom:0;text-transform:none;font-size:13px;font-family:'Inter',sans-serif;color:var(--ink);">Acompte reçu</label>
+          <label style="margin-bottom:0;text-transform:none;font-size:13px;font-family:'Inter',sans-serif;color:var(--ink);">Acompte reçu et encaissé</label>
         </div>
         <button type="button" id="btn-confirmation-acompte" style="text-transform:none;letter-spacing:0;font-size:12px;font-weight:600;padding:5px 10px;border-radius:6px;border:1px solid var(--moss);background:#fff;color:var(--moss);cursor:pointer;">✉️ Confirmer réception (email client)</button>
+      </div>
+      <!-- Chèque d'acompte reçu mais volontairement non encaissé (en attente de la décision du tribunal) -->
+      <button type="button" id="btn-cheque-reserve" style="margin:2px 0 12px;width:100%;padding:10px 12px;border-radius:7px;border:1px solid #B7791F;background:#FDF4E1;color:#7A4B00;font-weight:600;font-size:13px;cursor:pointer;">📩 Chèque reçu — encaissement prévu après le 13/01/2027</button>
+      <div id="bloc-cheque-reserve" style="display:none;margin:2px 0 12px;padding:11px 13px;border-radius:7px;border:1px solid #B7791F;background:#FDF4E1;color:#7A4B00;">
+        <div style="font-weight:700;font-size:13px;">📩 Règlement réceptionné — non encaissé</div>
+        <div style="font-size:12px;line-height:1.5;margin:4px 0 8px;">Encaissement prévu après l'audience du 13/01/2027, en cas de continuation. La date prévue est modifiable ci-dessus.</div>
+        <div style="display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;">
+          <div class="field" style="margin:0;flex:1;min-width:150px;">
+            <label>Chèque reçu le</label>
+            <input type="date" id="f_date_cheque">
+          </div>
+          <button type="button" id="btn-cheque-encaisse" style="padding:9px 12px;border-radius:7px;border:1px solid var(--moss);background:#fff;color:var(--moss);font-weight:600;font-size:12.5px;cursor:pointer;">🏦 Chèque encaissé</button>
+          <button type="button" id="btn-cheque-annuler" style="padding:9px 12px;border-radius:7px;border:1px solid var(--line);background:#fff;color:var(--ink-soft);font-size:12.5px;cursor:pointer;">Annuler</button>
+        </div>
       </div>
       <div class="row2">
         <div class="field">
@@ -570,6 +584,7 @@
         <code>DateFinIntervention</code> (date), <code>MaterielNecessaire</code> (texte long),
         <code>CoutMateriel</code> (nombre), <code>CoutMainOeuvre</code> (nombre),
         <code>Acompte</code> (nombre), <code>AcompteRecu</code> (case à cocher), <code>DateAcompte</code> (date),
+        <code>AcompteEnReserve</code> (case à cocher), <code>DateReceptionCheque</code> (date),
         <code>MontantFacture</code> (nombre), <code>DateFacture</code> (date), <code>Paye</code> (case à cocher),
         <code>DatePaiement</code> (date),
         <code>TauxCommission</code> (nombre), <code>CommissionAcompte</code> (nombre),
@@ -625,6 +640,7 @@ const FIELD = {
   equipe:"EquipeAffectee", dateDebut:"DateDebutIntervention", dateFin:"DateFinIntervention",
   materiel:"MaterielNecessaire", coutMateriel:"CoutMateriel", coutMainOeuvre:"CoutMainOeuvre",
   acompte:"Acompte", acompteRecu:"AcompteRecu", dateAcompte:"DateAcompte",
+  acompteReserve:"AcompteEnReserve", dateCheque:"DateReceptionCheque",
   montantFacture:"MontantFacture", dateFacture:"DateFacture", dateSoldePrevu:"DateReceptionSoldePrevue", paye:"Paye", datePaiement:"DatePaiement",
   notes:"Notes", creation:"DateCreation",
   tauxCommission:"TauxCommission",
@@ -865,8 +881,22 @@ function tauxCommissionDe(c){
   return (t !== null && t !== undefined && t !== "") ? Number(t) : TAUX_COMMISSION_DEFAUT;
 }
 function today(){ return new Date().toISOString().slice(0,10); }
+/* =========================================================
+   CHÈQUES EN RÉSERVE — acompte réceptionné mais pas encaissé
+   Case AcompteEnReserve + DateReceptionCheque ; DateAcompte porte alors la date
+   d'encaissement PRÉVUE. « AcompteRecu » reste décoché tant que le chèque n'est pas
+   en banque : ni commission, ni message au commercial, ni montant compté comme encaissé.
+   ========================================================= */
+const RESERVE_PREMIER_JOUR = "2027-01-14";   // lendemain de l'audience du 13/01/2027
+function estEnReserve(c){ return !!c[FIELD.acompteReserve] && !c[FIELD.acompteRecu]; }
+function texteReserve(c){
+  return `📩 Chèque reçu${c[FIELD.dateCheque] ? " le " + fmtDate(c[FIELD.dateCheque]) : ""} — ` +
+    (c[FIELD.dateAcompte] && c[FIELD.dateAcompte] <= today() ? "⚠ à encaisser ou à reporter" : `non encaissé, prévu le ${fmtDate(c[FIELD.dateAcompte])}`);
+}
 function financialAlertOf(c){
-  if(!c[FIELD.acompteRecu] && !c[FIELD.sansAcompte]) return { label:"🔴 ACOMPTE À RÉCLAMER", color:"var(--slate-red)" };
+  if(estEnReserve(c)){
+    if(c[FIELD.dateAcompte] && c[FIELD.dateAcompte] <= today()) return { label:"📩 CHÈQUE EN RÉSERVE : À ENCAISSER OU À REPORTER", color:"#B7791F" };
+  } else if(!c[FIELD.acompteRecu] && !c[FIELD.sansAcompte]) return { label:"🔴 ACOMPTE À RÉCLAMER", color:"var(--slate-red)" };
   if(c[FIELD.commissionAcompte] != null && !c[FIELD.commissionAcompteVersee]) return { label:"💰 COMMISSION ACOMPTE À VERSER", color:"var(--slate-red)" };
   if(["Terminé","Facturé"].includes(c[FIELD.statut]) && !c[FIELD.paye]) return { label:"🔴 SOLDE À RÉCLAMER", color:"var(--slate-red)" };
   if(c[FIELD.commissionSolde] != null && !c[FIELD.commissionSoldeVersee]) return { label:"💰 COMMISSION SOLDE À VERSER", color:"var(--slate-red)" };
@@ -1054,11 +1084,11 @@ async function saveChantier(id, fields){
     if(!res.ok){
       const txt = await res.text();
       // Champs TVA pas encore créés dans Airtable : on enregistre le reste et on prévient
-      const champsTva = [FIELD.tauxTva, FIELD.ht10, FIELD.ht20, FIELD.evaluation];
+      const champsTva = [FIELD.tauxTva, FIELD.ht10, FIELD.ht20, FIELD.evaluation, FIELD.acompteReserve, FIELD.dateCheque];
       if(/UNKNOWN_FIELD_NAME/.test(txt) && champsTva.some(f=> f in fields && txt.includes(f))){
         const reste = {...fields}; const manquants = [];
         let essai = txt;
-        for(let i=0; i<4; i++){
+        for(let i=0; i<champsTva.length; i++){
           const f = champsTva.find(k=> k in reste && essai.includes(k));
           if(!f) break;
           delete reste[f]; manquants.push(f);
@@ -1068,7 +1098,7 @@ async function saveChantier(id, fields){
           if(!/UNKNOWN_FIELD_NAME/.test(essai)) throw new Error(essai);
         }
         if(essai) throw new Error(essai);
-        alert(`Fiche enregistrée, SAUF : ${manquants.join(", ")}.\n\nCe(s) champ(s) n'existe(nt) pas encore dans la table Chantiers d'Airtable. Créez-le(s) (${manquants.includes(FIELD.evaluation) ? "EvaluationPrestation : type Texte long ; " : ""}TauxTVA / HT : type Nombre, décimales autorisées), puis réenregistrez la fiche.`);
+        alert(`Fiche enregistrée, SAUF : ${manquants.join(", ")}.\n\nCe(s) champ(s) n'existe(nt) pas encore dans la table Chantiers d'Airtable. Créez-le(s) (${manquants.includes(FIELD.evaluation) ? "EvaluationPrestation : type Texte long ; " : ""}TauxTVA / HT : type Nombre, décimales autorisées ; AcompteEnReserve : Case à cocher ; DateReceptionCheque : Date), puis réenregistrez la fiche.`);
       } else {
         throw new Error(txt);
       }
@@ -1125,7 +1155,7 @@ async function envoyerATresorerie(){
       items.push({ref:`${editingId}:${fam}`, montant, date, dateEnc, label:libelle, type:"E", svc});
     }
   };
-  if(acompte && dateAcompte) pousserEnc("acompte", acompte, dateAcompte, dateAcompte, `Acompte chantier — ${c[FIELD.entreprise]||nomChantier}`);
+  if(acompte && dateAcompte) pousserEnc("acompte", acompte, (reserveFiche && $("f_date_cheque").value) || dateAcompte, dateAcompte, `Acompte chantier — ${c[FIELD.entreprise]||nomChantier}${reserveFiche ? " " + TRESO_TAG_RESERVE : ""}`);
   if(montantFacture && (dateFacture || dateSoldePrevu)) pousserEnc("solde", montantFacture, dateFacture||dateSoldePrevu, dateSoldePrevu||dateFacture, `Solde chantier — ${c[FIELD.entreprise]||nomChantier}`);
   else if(montantFacture && !dateFacture && !dateSoldePrevu){
     alert("Le montant du solde est renseigné, mais aucune date (facture ou réception prévisionnelle) — la ligne solde ne sera pas envoyée. Renseigne au moins une des deux dates.");
@@ -1253,6 +1283,7 @@ $("f_tel").addEventListener("input", majBoutonAppelFiche);
    saisis ont déjà été envoyés avec le même montant. Il se réactive tout seul si un
    nouveau montant apparaît (ex. le solde) ou si un montant déjà envoyé est modifié. */
 let tresoEnvoye = null; // { acompte:{total,mixte,part10}, solde:{...} } lus dans Trésorerie
+const TRESO_TAG_RESERVE = "(chèque en réserve, non encaissé)";
 const BTN_TRESO_TEXTE = "💰 Envoyer l'acompte / le solde à Trésorerie";
 function montantSaisi(id){ const v = $(id).value; return v ? Number(v.replace(",",".")) : null; }
 function majBoutonTresorerie(){
@@ -1268,6 +1299,8 @@ function majBoutonTresorerie(){
     const e = envoye[k];
     if(!e) return true;
     if(!proche(e.total, m)) return true;                     // montant modifié
+    if(k === "acompte" && e.reserve !== reserveFiche) return true;                                     // chèque mis en réserve / encaissé depuis l'envoi
+    if(k === "acompte" && reserveFiche && e.dateEnc !== $("f_date_acompte").value) return true;        // encaissement du chèque reporté
     if(!!mixte !== e.mixte) return true;                     // passage simple ↔ mixte
     if(mixte && !proche(e.part10, Math.round(m * mixte.part10TTC * 100) / 100)) return true; // répartition 10/20 modifiée
     return false;
@@ -1281,7 +1314,7 @@ function majBoutonTresorerie(){
   btn.style.borderColor = bloque ? "#BBB" : "var(--prgo)";
   const quoi = ["acompte","solde"].filter(k=> envoye[k] !== undefined).join(" + ");
   btn.textContent = bloque ? `✔ Déjà envoyé à Trésorerie (${quoi})`
-    : (dejaUnEnvoi ? "💰 Mettre à jour Trésorerie (nouveau montant)" : BTN_TRESO_TEXTE);
+    : (dejaUnEnvoi ? "💰 Mettre à jour Trésorerie (montant ou date modifiés)" : BTN_TRESO_TEXTE);
 }
 async function chargerEtatTresorerie(chantierId){
   tresoEnvoye = null;
@@ -1301,7 +1334,9 @@ async function chargerEtatTresorerie(chantierId){
       ["acompte","solde"].forEach(fam=>{
         const base = `${chantierId}:${fam}`;
         if(ref !== base && ref !== base+":10" && ref !== base+":20") return;
-        const e = etat[fam] = etat[fam] || { total:0, mixte:false, part10:0 };
+        const e = etat[fam] = etat[fam] || { total:0, mixte:false, part10:0, reserve:false, dateEnc:"" };
+        if(String(r.fields.Libelle||"").includes(TRESO_TAG_RESERVE)) e.reserve = true;
+        e.dateEnc = r.fields.DateEncaissementPrevue || "";
         e.total += Number(r.fields.Montant)||0;
         if(ref !== base) e.mixte = true;
         if(ref === base+":10") e.part10 += Number(r.fields.Montant)||0;
@@ -1316,6 +1351,40 @@ async function chargerEtatTresorerie(chantierId){
 ["f_acompte","f_date_acompte","f_montant_facture","f_date_facture","f_date_solde_prevu"].forEach(id=>{
   $(id).addEventListener("input", majBoutonTresorerie);
   $(id).addEventListener("change", majBoutonTresorerie);
+});
+
+/* ---- Chèque d'acompte en réserve : 1 clic dans la fiche, puis « Enregistrer » ---- */
+let reserveFiche = false;
+function afficherReserve(){
+  $("btn-cheque-reserve").style.display = (reserveFiche || $("f_acompte_recu").checked) ? "none" : "block";
+  $("bloc-cheque-reserve").style.display = reserveFiche ? "block" : "none";
+  $("f_date_acompte_label").textContent = reserveFiche ? "Date d'encaissement prévue" : "Date de réception acompte";
+  majBoutonTresorerie();
+}
+let dateAcompteAvantReserve = "";
+$("btn-cheque-reserve").addEventListener("click", ()=>{
+  if(!montantSaisi("f_acompte")){ alert("Saisissez d'abord le montant du chèque dans « Acompte demandé (€ TTC) »."); $("f_acompte").focus(); return; }
+  reserveFiche = true;
+  dateAcompteAvantReserve = $("f_date_acompte").value;
+  if(!$("f_date_cheque").value) $("f_date_cheque").value = today();
+  if($("f_date_acompte").value < RESERVE_PREMIER_JOUR) $("f_date_acompte").value = today() > RESERVE_PREMIER_JOUR ? today() : RESERVE_PREMIER_JOUR;
+  afficherReserve();
+  toast("📩 Chèque classé en réserve — pensez à Enregistrer");
+});
+$("btn-cheque-annuler").addEventListener("click", ()=>{
+  reserveFiche = false;
+  $("f_date_cheque").value = "";
+  $("f_date_acompte").value = dateAcompteAvantReserve;
+  afficherReserve();
+});
+$("btn-cheque-encaisse").addEventListener("click", ()=>{ $("f_acompte_recu").checked = true; $("f_acompte_recu").dispatchEvent(new Event("change")); });
+$("f_acompte_recu").addEventListener("change", ()=>{
+  if($("f_acompte_recu").checked && reserveFiche){
+    reserveFiche = false;
+    $("f_date_acompte").value = today();   // date réelle d'encaissement, modifiable
+    toast("🏦 Chèque encaissé — pensez à Enregistrer");
+  }
+  afficherReserve();
 });
 
 async function syncLeadStatut(leadRecordId, statutCrm){
@@ -1423,7 +1492,9 @@ function renderStats(){
   const list = applyFilters(chantiers);
   const margeCumulee = list.reduce((s,c)=> s+margeOf(c), 0);
   const caCumule = list.reduce((s,c)=> s+(Number(c[FIELD.valo])||0), 0);   // mode Atelier : CA au lieu de la marge
-  const acomptesAttente = list.filter(c=> !c[FIELD.acompteRecu]).reduce((s,c)=> s+(Number(c[FIELD.acompte])||0), 0);
+  const acomptesAttente = list.filter(c=> !c[FIELD.acompteRecu] && !estEnReserve(c)).reduce((s,c)=> s+(Number(c[FIELD.acompte])||0), 0);
+  const reserves = list.filter(estEnReserve);
+  const totalReserve = reserves.reduce((s,c)=> s+(Number(c[FIELD.acompte])||0), 0);
   const resteAEncaisser = list.filter(c=> !c[FIELD.paye]).reduce((s,c)=> s+(Number(c[FIELD.montantFacture])||0), 0);
   const enCours = list.filter(c=> c[FIELD.statut]==="En cours").length;
   const commissionsDues = list.reduce((s,c)=>{
@@ -1438,6 +1509,7 @@ function renderStats(){
       ? `<div class="stat"><div class="label">Chiffre d'affaires cumulé (HT)</div><div class="value mono">${euro(caCumule)}</div></div>`
       : `<div class="stat"><div class="label">Marge prévisionnelle cumulée</div><div class="value mono">${euro(margeCumulee)}</div></div>`}
     <div class="stat"><div class="label">Acomptes en attente</div><div class="value mono">${euro(acomptesAttente)}</div></div>
+    ${reserves.length ? `<div class="stat" style="cursor:pointer;background:#FDF4E1;" title="Voir la liste des chèques reçus non encaissés" onclick="setView('treasury')"><div class="label" style="color:#7A4B00;">📩 Chèques en réserve (${reserves.length})</div><div class="value mono" style="color:#7A4B00;">${euro(totalReserve)}</div></div>` : ""}
     <div class="stat"><div class="label">Reste à encaisser</div><div class="value mono">${euro(resteAEncaisser)}</div></div>
     <div class="stat"><div class="label">Commissions dues</div><div class="value mono">${euro(commissionsDues)}</div></div>
     <div class="stat"><div class="label">Chantiers en cours</div><div class="value mono">${enCours}</div></div>
@@ -1482,6 +1554,7 @@ function renderColumnHtml(label, color, statutKey, items){
             : (c[FIELD.dateDebut] ? `Début : ${fmtDate(c[FIELD.dateDebut])}` : `Chantier prévu : ${fmtDate(c[FIELD.dateChantier])}`)
           }
         </div>
+        ${estEnReserve(c) ? `<div style="margin-top:5px;font-size:10.5px;font-family:'IBM Plex Mono',monospace;color:#7A4B00;background:#FDF4E1;border-radius:4px;padding:3px 6px;font-weight:700;">${texteReserve(c)} · ${euro(c[FIELD.acompte])}</div>` : ''}
         ${commissionDue > 0 ? `<div style="margin-top:5px;font-size:10.5px;font-family:'IBM Plex Mono',monospace;color:var(--slate-red);font-weight:700;">💰 Commission due : ${euro(commissionDue)}</div>` : ''}
         ${c[FIELD.autoliquidationTva] ? `<div style="margin-top:5px;font-size:10.5px;font-family:'IBM Plex Mono',monospace;color:var(--violet);font-weight:700;">🧾 Autoliquidation TVA</div>` : ''}
       </div>`;
@@ -1871,7 +1944,8 @@ function renderTreasury(){
         chantier:c, type:"acompte", label:"Acompte",
         montant:Number(c[FIELD.acompte])||0,
         date:c[FIELD.dateAcompte]||null,
-        recu:!!c[FIELD.acompteRecu]
+        recu:!!c[FIELD.acompteRecu],
+        reserve:estEnReserve(c)
       });
     }
     if(c[FIELD.montantFacture]){
@@ -1889,6 +1963,23 @@ function renderTreasury(){
   const total = list.reduce((s,it)=> s+it.montant, 0);
   const totalRecu = list.filter(it=> it.recu).reduce((s,it)=> s+it.montant, 0);
   $("treasuryTotal").textContent = `${list.length} ligne${list.length>1?"s":""} — ${euroTTC(total)} attendu, dont ${euroTTC(totalRecu)} déjà encaissé`;
+
+  // Récapitulatif des chèques en réserve : toujours complet, quelle que soit la période choisie
+  const reserves = applyFilters(chantiers).filter(estEnReserve).sort((a,b)=> (a[FIELD.dateCheque]||"").localeCompare(b[FIELD.dateCheque]||""));
+  const blocReserve = reserves.length ? `
+    <div style="margin-bottom:22px;border:1px solid #B7791F;background:#FDF4E1;border-radius:8px;padding:12px 14px;color:#7A4B00;">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;">
+        <div style="font-weight:700;">📩 Chèques reçus, non encaissés (${reserves.length}) — toutes périodes</div>
+        <div style="font-weight:700;">${euroTTC(reserves.reduce((s,c)=> s+(Number(c[FIELD.acompte])||0),0))}</div>
+      </div>
+      <div style="font-size:12px;margin:3px 0 8px;">Encaissement prévu après l'audience du 13/01/2027, en cas de continuation. Ces montants ne sont pas comptés comme encaissés.</div>
+      ${reserves.map(c=>`
+        <div style="display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid #EAD3A2;cursor:pointer;font-size:13px;" onclick="openModal('${c.id}')">
+          <div><b>${escapeHtml([c[FIELD.entreprise], c[FIELD.interlocuteur]].filter(Boolean).join(" — ") || "(sans nom)")}</b>
+            <div style="font-size:12px;">Reçu le ${fmtDate(c[FIELD.dateCheque])} · encaissement prévu le ${fmtDate(c[FIELD.dateAcompte])} · chantier : ${fmtDate(c[FIELD.dateDebut] || c[FIELD.dateChantier])}</div></div>
+          <div style="font-weight:700;white-space:nowrap;">${euroTTC(c[FIELD.acompte])}</div>
+        </div>`).join("")}
+    </div>` : "";
 
   const sansDate = [];
   const parMois = {};
@@ -1912,7 +2003,7 @@ function renderTreasury(){
       : `<span style="color:var(--slate-red);font-weight:700;">❗ date non renseignée</span>`;
     const statutTag = it.recu
       ? `<span style="color:var(--moss);font-weight:700;">✔ ${it.type==="acompte" ? "Reçu" : "Payé/soldé"}</span>`
-      : "";
+      : it.reserve ? `<span style="color:#7A4B00;font-weight:700;">📩 Chèque en réserve</span>` : "";
     return `
       <div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;margin-bottom:6px;cursor:pointer;background:${bg};" onclick="openModal('${c.id}')">
         <div>
@@ -1934,7 +2025,7 @@ function renderTreasury(){
 
   const pill = (label, montant, bg, fg)=> `<span style="display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;font-family:'IBM Plex Mono',monospace;padding:4px 10px;border-radius:20px;background:${bg};color:${fg};white-space:nowrap;">${label} : ${euroTTC(montant)}</span>`;
 
-  $("treasuryList").innerHTML = blocSansDate + moisTries.map(cle=>{
+  $("treasuryList").innerHTML = blocReserve + blocSansDate + moisTries.map(cle=>{
     const items = parMois[cle].sort((a,b)=> (b.date||"").localeCompare(a.date||""));
     const sousTotal = items.reduce((s,it)=> s+it.montant, 0);
     const acomptesEncaisses = items.filter(it=> it.type==="acompte" && it.recu).reduce((s,it)=> s+it.montant, 0);
@@ -2020,6 +2111,9 @@ function openModal(id){
   $("f_acompte").value = c[FIELD.acompte] ?? "";
   $("f_date_acompte").value = c[FIELD.dateAcompte] || "";
   $("f_acompte_recu").checked = !!c[FIELD.acompteRecu];
+  reserveFiche = estEnReserve(c);
+  dateAcompteAvantReserve = reserveFiche ? "" : (c[FIELD.dateAcompte] || "");
+  $("f_date_cheque").value = c[FIELD.dateCheque] || "";
   $("f_montant_facture").value = c[FIELD.montantFacture] ?? "";
   $("f_date_facture").value = c[FIELD.dateFacture] || "";
   $("f_date_solde_prevu").value = c[FIELD.dateSoldePrevu] || "";
@@ -2038,6 +2132,7 @@ function openModal(id){
   $("f_notes_new").value = "";
   chargerPiecesJointesLead(c[FIELD.leadId]);
   configurerDropZoneLead(c[FIELD.leadId]);
+  afficherReserve();
   chargerEtatTresorerie(c.id);
   {
     const ev = evalLire(c[FIELD.evaluation]);
@@ -2414,11 +2509,14 @@ $("btnSave").addEventListener("click", async ()=>{
   if(tauxTva === null){ alert($("f_tva_choix").value === "mixte" ? "TVA mixte : saisissez au moins un montant HT (à 10 % et/ou à 20 %)." : "Le taux de TVA en « Saisie libre » n'est pas valide (ex : 5,5)."); return; }
   const htDe = (ttc)=> (ttc||0) / (1 + tauxTva/100);
   const arrondi = (n)=> Math.round(n * 100) / 100;
-  const commissionAcompte = (acompteRecu && !$("f_commission_acompte_versee").checked) ? arrondi(htDe(acompte) * taux / 100) : (acompteRecu ? (c[FIELD.commissionAcompte] ?? arrondi(htDe(acompte) * taux / 100)) : (c[FIELD.commissionAcompte] ?? null));
+  const enReserve = reserveFiche && !acompteRecu;
+  if(enReserve && (!acompte || !$("f_date_acompte").value)){ alert("Chèque en réserve : renseignez le montant de l'acompte et la date d'encaissement prévue."); return; }
+  // Chèque en réserve : pas de commission tant qu'il n'est pas encaissé (sauf si elle a déjà été versée)
+  const commissionAcompte = (enReserve && !$("f_commission_acompte_versee").checked) ? null : (acompteRecu && !$("f_commission_acompte_versee").checked) ? arrondi(htDe(acompte) * taux / 100) : (acompteRecu ? (c[FIELD.commissionAcompte] ?? arrondi(htDe(acompte) * taux / 100)) : (c[FIELD.commissionAcompte] ?? null));
   const commissionSolde = (paye && !$("f_commission_solde_versee").checked) ? arrondi(htDe(montantFacture) * taux / 100) : (paye ? (c[FIELD.commissionSolde] ?? arrondi(htDe(montantFacture) * taux / 100)) : (c[FIELD.commissionSolde] ?? null));
   const notesFinales = buildNotesWithNewEntry(c[FIELD.notes] || "", $("f_notes_new").value.trim());
   let nouveauStatutChantier = $("f_statut").value;
-  if(nouveauStatutChantier === "Attente réception acompte" && acompteRecu){
+  if(nouveauStatutChantier === "Attente réception acompte" && (acompteRecu || enReserve)){
     nouveauStatutChantier = "A programmer"; // acompte confirmé → à programmer (date pas encore fixée)
   }
   const fields = {
@@ -2442,6 +2540,8 @@ $("btnSave").addEventListener("click", async ()=>{
     [FIELD.acompte]: acompte,
     [FIELD.dateAcompte]: $("f_date_acompte").value || null,
     [FIELD.acompteRecu]: acompteRecu,
+    ...((enReserve || c[FIELD.acompteReserve]) ? { [FIELD.acompteReserve]: enReserve } : {}),
+    ...((enReserve || c[FIELD.dateCheque]) ? { [FIELD.dateCheque]: $("f_date_cheque").value || null } : {}),
     [FIELD.autoliquidationTva]: $("f_tva_choix").value === "auto",
     [FIELD.tauxTva]: Math.round(tauxTva*10000)/10000,
     ...((()=>{ const m = partsMixte(); return m ? { [FIELD.ht10]: m.h10, [FIELD.ht20]: m.h20 } : (($("f_tva_choix").value !== "mixte" && (c[FIELD.ht10] || c[FIELD.ht20])) ? { [FIELD.ht10]: null, [FIELD.ht20]: null } : {}); })()),
