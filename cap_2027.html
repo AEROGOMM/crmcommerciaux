@@ -73,6 +73,11 @@
   .s-ch{background:var(--chant);} .s-re{background:var(--reseau);} .s-ve{background:var(--vente);}
   .s-de{background:repeating-linear-gradient(135deg,rgba(88,166,255,.65) 0 5px,rgba(88,166,255,.28) 5px 10px);}
   .s-es{background:repeating-linear-gradient(135deg,rgba(224,123,57,.75) 0 5px,rgba(224,123,57,.3) 5px 10px);}
+  .s-rs{background:var(--warn);}
+  .reserve{margin:10px 16px 4px;border:1px solid var(--warn);border-radius:6px;padding:10px 12px;font-size:13px;}
+  .reserve:empty{display:none;}
+  .reserve b{color:var(--warn);}
+  .reserve .q{color:var(--muted);font-size:12px;}
   .repere{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--text);}
   .manque{color:var(--late);} .atteint{color:var(--cap);} .zero{color:var(--muted);}
   .somme{border-top:2px solid var(--border);min-height:44px;font-weight:700;}
@@ -151,6 +156,7 @@
         </div>
       </div>
       <div class="legend" id="legende"></div>
+      <div class="reserve" id="reserve"></div>
       <div class="mois" id="mois"></div>
       <div class="pied" id="pied"></div>
     </section>
@@ -193,6 +199,8 @@
    VUE ENCAISSEMENTS (TTC)
    • Même lecture que « Trésorerie du mois » de Mon écran ; en plus, quand le solde d'un chantier signé n'est pas saisi,
      il est estimé (valorisation + TVA - acompte) et affiché en hachuré au mois du chantier.
+   • Chèques en réserve (case AcompteEnReserve de Gestion chantiers) : reçus mais pas encaissés, en jaune au mois
+     d'encaissement prévu. Comptés dans « Attendu », avec leur total rappelé au-dessus des mois.
    ========================================================= */
 const ANNEE = 2027;
 const T = { leads:'tblfp281M08EHR8b7', chantiers:'tbluIZhRtzzJQww2G', vente:'tbl2L9MhGw0qp9NCh' };
@@ -260,9 +268,14 @@ async function charger(){
   const essai = async (nom, f) => { try{ return await f(); }catch(e){ err.push(`${nom} : ${e.message}`); return null; } };
   // l'une après l'autre : Airtable limite le nombre de requêtes par seconde
   const leads = await essai('Leads commerciaux', ()=>atList(cfg.base,cfg.token,T.leads,['Entreprise','Commercial','Statut','Valorisation','DatePrevisionnelle']));
-  const chantiers = await essai('Gestion chantiers', ()=>atList(cfg.base,cfg.token,T.chantiers,['Entreprise','Commercial','Valorisation','StatutChantier',
+  const champsCh = ['Entreprise','Commercial','Valorisation','StatutChantier',
     'DateChantierPrevue','DateDebutIntervention','DateFinIntervention','Acompte','AcompteRecu','DateAcompte','SansAcompte','MontantFacture','DateFacture',
-    'DateReceptionSoldePrevue','Paye','TauxTVA','AutoliquidationTVA']));
+    'DateReceptionSoldePrevue','Paye','TauxTVA','AutoliquidationTVA'];
+  const chantiers = await essai('Gestion chantiers', async ()=>{
+    try{ return await atList(cfg.base,cfg.token,T.chantiers,[...champsCh,'AcompteEnReserve','DateReceptionCheque']); }
+    catch(e){ if(!/UNKNOWN_FIELD|AcompteEnReserve|DateReceptionCheque/.test(e.message)) throw e;   // champs pas encore créés dans Airtable
+      return atList(cfg.base,cfg.token,T.chantiers,champsCh); }
+  });
   const vente = await essai('Vente matériel', ()=>atList(cfg.base,cfg.token,T.vente,['Entreprise','Commercial','Statut','Valorisation','MontantCommission',
     'DatePrevisionnelle','DateCommande','DateMiseEnRoute','DateCommission']));
   const conso = await essai('Consommables', ()=>atList(cfg.base,cfg.token,'Consommables',['Mois','Montant']));
@@ -307,17 +320,21 @@ function calculCA(){
   return M;
 }
 
+const enReserve = f => !!f.AcompteEnReserve && !f.AcompteRecu;   // chèque reçu, pas encore encaissé
 function calculEnc(){
   const M = MOIS.map((m,i)=>{
     const saisi = Object.prototype.hasOwnProperty.call(D.conso,m), c = (saisi ? D.conso[m] : CONSO_DEFAUT)*TVA;
-    return { ch:0, es:0, re:nbAbo(i)*cfg.prix*TVA, ve:c, n:nbAbo(i), lignes:[['s-ve','Consommables', saisi?'Saisi dans Commandes analysées':'800 € HT par défaut','',c]] };
+    return { ch:0, rs:0, es:0, re:nbAbo(i)*cfg.prix*TVA, ve:c, n:nbAbo(i), lignes:[['s-ve','Consommables', saisi?'Saisi dans Commandes analysées':'800 € HT par défaut','',c]] };
   });
   let retard = 0, nRetard = 0;
   const poser = (cle, cls, nom, quoi, d, v) => { const i = MOIS.indexOf(String(d||'').slice(0,7)); if(i<0 || !v) return; M[i][cle] += v; M[i].lignes.push([cls,nom,quoi,d,v]); };
   D.chantiers.filter(horsCarole).forEach(r=>{
     const f = r.fields, n = lien('chantiers',r);
     const attendu = (v,d,recu) => { if(v && !recu && d && String(d).slice(0,10) < `${ANNEE}-01-01`){ retard += v; nRetard++; } };
-    if(num(f.Acompte)){ poser('ch','s-ch',n,f.AcompteRecu?'Acompte reçu':'Acompte attendu',f.DateAcompte,num(f.Acompte)); attendu(num(f.Acompte),f.DateAcompte,f.AcompteRecu); }
+    if(num(f.Acompte)){
+      if(enReserve(f)) poser('rs','s-rs',n,`📩 Chèque reçu${f.DateReceptionCheque?' le '+frDate(f.DateReceptionCheque):''}, encaissement prévu en cas de continuation`,f.DateAcompte,num(f.Acompte));
+      else poser('ch','s-ch',n,f.AcompteRecu?'Acompte reçu':'Acompte attendu',f.DateAcompte,num(f.Acompte));
+      attendu(num(f.Acompte),f.DateAcompte,f.AcompteRecu); }
     const dS = f.DateReceptionSoldePrevue || f.DateFacture;
     if(num(f.MontantFacture)){ poser('ch','s-ch',n,f.Paye?'Solde reçu':'Solde attendu',dS,num(f.MontantFacture)); attendu(num(f.MontantFacture),dS,f.Paye); }
     else if(num(f.Valorisation) && !f.Paye && norm(f.StatutChantier)!=='solde'){
@@ -328,7 +345,7 @@ function calculEnc(){
   D.vente.filter(r=>VENDUS.includes(norm(r.fields.Statut)) && num(r.fields.MontantCommission)).forEach(r=>{
     poser('ve','s-ve',lien('vente',r),'Commission', r.fields.DateCommission || r.fields.DateMiseEnRoute, num(r.fields.MontantCommission)*TVA);
   });
-  M.forEach(x=>x.sur = x.ch + x.re + x.ve);
+  M.forEach(x=>x.sur = x.ch + x.rs + x.re + x.ve);
   return { M, retard, nRetard };
 }
 
@@ -353,7 +370,9 @@ function rendre(){
   const extra = ca ? 'non' : 'es';
   $('tabCA').setAttribute('aria-pressed',ca); $('tabEnc').setAttribute('aria-pressed',!ca);
   $('legende').innerHTML = `<span><i class="s-ch"></i>Chantiers</span><span><i class="s-re"></i>Réseau</span><span><i class="s-ve"></i>Vente matériel</span>`
-    + (ca ? `<span><i class="s-de"></i>Non signé</span><span><i class="trait"></i>Objectif ${euro(obj)}</span>` : `<span><i class="s-es"></i>Solde estimé</span>`);
+    + (ca ? `<span><i class="s-de"></i>Non signé</span><span><i class="trait"></i>Objectif ${euro(obj)}</span>` : `<span><i class="s-rs"></i>Chèques en réserve</span><span><i class="s-es"></i>Solde estimé</span>`);
+  const res = D.chantiers.filter(r=>horsCarole(r) && enReserve(r.fields)), totRes = res.reduce((a,r)=>a+num(r.fields.Acompte),0);
+  $('reserve').innerHTML = !ca && res.length ? `<b>📩 ${res.length} chèque${s_(res.length)} en réserve : <span class="num">${euro(totRes)}</span></b><br><span class="q">Reçu${s_(res.length)} mais pas encaissé${s_(res.length)}. Encaissement prévu après l'audience du 13/01/2027, en cas de continuation. Compris dans « Attendu », en jaune.</span>` : '';
   const L = ca ? ['Sûr','Non signé','Reste à signer'] : ['Attendu','Estimé','Total'];
   const max = Math.max(1, ca?obj:0, ...M.map(x=>x.sur+x[extra]))*1.03, pc = v => Math.max(0,v/max*100).toFixed(2)+'%';
   const dernier = x => { if(!ca) return `<span class="num" data-l="${L[2]}">${euro(x.sur+x.es)}</span>`;
@@ -361,7 +380,7 @@ function rendre(){
   $('mois').innerHTML = `<div class="entete"><span>Mois</span><span></span>${L.map(l=>`<span>${l}</span>`).join('')}<span></span></div>`
     + M.map((x,i)=>`<details class="m" data-i="${i}" ${ouvertsMois.has(i)?'open':''}><summary class="ligne">
       <span class="nom">${NOMS[i]}</span>
-      <div class="piste"><div class="barre"><div class="s-ch" style="width:${pc(x.ch)}"></div><div class="s-re" style="width:${pc(x.re)}"></div><div class="s-ve" style="width:${pc(x.ve)}"></div><div class="${ca?'s-de':'s-es'}" style="width:${pc(x[extra])}"></div></div>${ca?`<div class="repere" style="left:${pc(obj)}"></div>`:''}</div>
+      <div class="piste"><div class="barre"><div class="s-ch" style="width:${pc(x.ch)}"></div>${ca?'':`<div class="s-rs" style="width:${pc(x.rs)}"></div>`}<div class="s-re" style="width:${pc(x.re)}"></div><div class="s-ve" style="width:${pc(x.ve)}"></div><div class="${ca?'s-de':'s-es'}" style="width:${pc(x[extra])}"></div></div>${ca?`<div class="repere" style="left:${pc(obj)}"></div>`:''}</div>
       <span class="num" data-l="${L[0]}">${euro(x.sur)}</span><span class="num ${x[extra]?'':'zero'}" data-l="${L[1]}">${euro(x[extra])}</span>${dernier(x)}<span class="fl">›</span></summary>
       <div class="detail"><table>${[['s-re','Abonnements du réseau',`${x.n} abonné${s_(x.n)} × ${euro(cfg.prix*(ca?1:TVA))}`,'',x.re], ...x.lignes.slice().sort((a,b)=>b[4]-a[4])]
         .map(l=>`<tr><td>${l[1]}</td><td class="q">${esc(l[2])}${l[3]?', '+frDate(l[3]):''}</td><td class="num">${l[4]?euro(l[4]):'<span class="manque">montant vide</span>'}</td></tr>`).join('')}</table></div></details>`).join('')
@@ -395,7 +414,7 @@ function rendreAFaire(){
 
   const C = D.chantiers.filter(horsCarole), st = r => norm(r.fields.StatutChantier);
   ajouter('Acompte à demander ou à recevoir','Gestion chantiers','Chantiers signés dont l\'acompte n\'est pas encore encaissé.',
-    tri(C.filter(r=>['acompte a demander','attente reception acompte'].includes(st(r)) && !r.fields.AcompteRecu && !r.fields.SansAcompte)
+    tri(C.filter(r=>['acompte a demander','attente reception acompte'].includes(st(r)) && !r.fields.AcompteRecu && !r.fields.SansAcompte && !enReserve(r.fields))
       .map(r=>ligneC(r,`${r.fields.StatutChantier}${r.fields.DateAcompte?`, attendu le ${frDate(r.fields.DateAcompte)}`:''}`))));
   ajouter('Chantier signé sans date valable','Gestion chantiers','Date vide, ou déjà passée alors que le chantier n\'a pas commencé : il manque dans la prévision.',
     tri(C.filter(r=>['acompte a demander','attente reception acompte','a programmer','chantier programme'].includes(st(r)) && dateChantier(r.fields) < auj)
