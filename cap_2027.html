@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cap 2027 - AEROGOMM</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='1' y='1' width='62' height='62' rx='14' fill='%230D1117' stroke='%2330363D' stroke-width='2'/%3E%3Cpath d='M12 48V34h8v14zM26 48V24h8v24zM40 48V14h8v34z' fill='%237DD87A'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#161B22">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* Même charte que Mon écran (mon_ecran.html) */
+  :root{
+    --bg:#0D1117;--surface:#161B22;--surface2:#1C2128;--surface3:#21262D;
+    --border:#30363D;--border2:#484F58;--text:#E6EDF3;--muted:#9BA4AE;--accent:#58A6FF;
+    --chant:#E07B39;--reseau:#E86FA5;--vente:#2EC4B6;--devis:#58A6FF;--cap:#7DD87A;
+    --late:#F07070;--warn:#E3B341;--radius:8px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;font-size:14px;line-height:1.45;min-height:100vh;}
+  a{color:var(--accent);}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+  .num{font-family:'DM Mono',monospace;white-space:nowrap;}
+
+  .app-header{position:sticky;top:0;z-index:20;height:60px;background:var(--surface);border-bottom:1px solid var(--border);
+    display:flex;align-items:center;justify-content:space-between;padding:0 20px;gap:12px;}
+  .brand{display:flex;align-items:center;gap:10px;min-width:0;}
+  .brand-logo{width:34px;height:34px;border-radius:8px;background:var(--cap);display:flex;align-items:center;justify-content:center;font-weight:800;color:#000;font-size:12px;flex-shrink:0;}
+  .brand h1{font-size:17px;font-weight:800;white-space:nowrap;}
+  .brand .sub{font-size:12px;color:var(--muted);white-space:nowrap;}
+  .header-actions{display:flex;gap:8px;align-items:center;}
+  .btn{border:none;border-radius:6px;padding:8px 12px;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer;
+    display:inline-flex;align-items:center;gap:6px;text-decoration:none;min-height:36px;}
+  .btn-primary{background:var(--accent);color:#000;}
+  .btn-ghost{background:transparent;border:1px solid var(--border);color:var(--muted);}
+  .btn-ghost:hover{color:var(--text);border-color:var(--border2);}
+  input,select{background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:7px 10px;font-family:inherit;font-size:14px;min-height:36px;}
+
+  .wrap{max-width:1250px;margin:0 auto;padding:18px 20px 40px;}
+  .msg{background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:var(--radius);padding:12px 14px;margin-bottom:14px;}
+  .msg:empty{display:none;}
+
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px;}
+  .kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;}
+  .kpi .lbl{font-size:12px;font-weight:700;color:var(--muted);}
+  .kpi .val{font-family:'DM Mono',monospace;font-size:24px;font-weight:500;margin:2px 0;white-space:nowrap;}
+  .kpi .hint{font-size:12px;color:var(--muted);}
+
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:18px;}
+  .card-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:12px 16px;border-bottom:1px solid var(--border);}
+  .card-head h2{font-size:16px;font-weight:800;}
+  .tabs{display:flex;border:1px solid var(--border);border-radius:6px;overflow:hidden;}
+  .tabs button{border:none;background:transparent;color:var(--muted);font-family:inherit;font-weight:700;font-size:13px;padding:8px 14px;cursor:pointer;min-height:36px;}
+  .tabs button[aria-pressed=true]{background:var(--accent);color:#000;}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 16px;padding:10px 16px 2px;font-size:12px;color:var(--muted);}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-2px;}
+  .legend i.trait{width:2px;height:14px;border-radius:0;background:var(--text);}
+
+  /* ---------- Les 12 mois ---------- */
+  .mois{padding:4px 8px 10px;}
+  .ligne,.entete,.somme{display:grid;grid-template-columns:96px minmax(0,1fr) 92px 92px 104px 20px;gap:12px;align-items:center;padding:0 8px;}
+  .entete{font-size:12px;color:var(--muted);font-weight:700;padding-top:8px;padding-bottom:4px;}
+  .entete span:nth-child(n+3),.ligne .num,.somme .num{text-align:right;}
+  details.m{border-top:1px solid var(--surface3);}
+  details.m>summary{list-style:none;cursor:pointer;min-height:42px;border-radius:6px;}
+  details.m>summary::-webkit-details-marker{display:none;}
+  details.m>summary:hover{background:var(--surface2);}
+  details.m .fl{color:var(--muted);transition:transform .15s;text-align:center;}
+  details.m[open] .fl{transform:rotate(90deg);}
+  .nom{font-weight:700;text-transform:capitalize;}
+  .piste{position:relative;height:22px;background:var(--surface3);border-radius:4px;}
+  .barre{position:absolute;inset:0;display:flex;border-radius:4px;overflow:hidden;}
+  .barre div{height:100%;flex-shrink:0;transition:width .35s;}
+  .s-ch{background:var(--chant);} .s-re{background:var(--reseau);} .s-ve{background:var(--vente);}
+  .s-de{background:repeating-linear-gradient(135deg,rgba(88,166,255,.65) 0 5px,rgba(88,166,255,.28) 5px 10px);}
+  .s-es{background:repeating-linear-gradient(135deg,rgba(224,123,57,.75) 0 5px,rgba(224,123,57,.3) 5px 10px);}
+  .repere{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--text);}
+  .manque{color:var(--late);} .atteint{color:var(--cap);} .zero{color:var(--muted);}
+  .somme{border-top:2px solid var(--border);min-height:44px;font-weight:700;}
+  .detail{padding:4px 8px 14px 116px;}
+  .detail table,.af table{width:100%;border-collapse:collapse;font-size:13px;}
+  .detail td,.af td{padding:6px 8px 6px 0;border-bottom:1px solid var(--surface3);vertical-align:top;}
+  .detail td:last-child,.af td:last-child{text-align:right;padding-right:0;}
+  .detail td.q,.af td.q{color:var(--muted);}
+  .pied{padding:0 16px 14px;font-size:12px;color:var(--muted);}
+
+  /* ---------- Simulateur réseau ---------- */
+  .simu{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;padding:16px;align-items:center;}
+  .simu label{display:block;font-weight:700;margin-bottom:6px;}
+  .simu input[type=range]{width:100%;min-height:36px;padding:0;border:none;background:transparent;accent-color:var(--reseau);}
+  .simu .rang{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px;}
+  .simu .rang label{margin:0;font-weight:400;}
+  .simu .res .val{font-family:'DM Mono',monospace;font-size:24px;}
+  .simu .res p{color:var(--muted);font-size:13px;}
+
+  /* ---------- À faire ---------- */
+  .af{border-top:1px solid var(--surface3);}
+  .af:first-child{border-top:none;}
+  .af>summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:10px;padding:12px 16px;}
+  .af>summary::-webkit-details-marker{display:none;}
+  .af>summary:hover{background:var(--surface2);}
+  .af .nb{font-family:'DM Mono',monospace;font-weight:500;font-size:15px;min-width:30px;color:var(--warn);}
+  .af .t{font-weight:700;flex:1;}
+  .af .src{font-size:12px;color:var(--muted);white-space:nowrap;}
+  .af .in{padding:0 16px 14px 56px;}
+  .af .in p{color:var(--muted);font-size:13px;margin-bottom:6px;}
+  .ok{padding:16px;color:var(--cap);}
+
+  @media (max-width:900px){ .kpis{grid-template-columns:1fr 1fr;} .simu{grid-template-columns:1fr;gap:14px;} }
+  @media (max-width:700px){
+    .app-header{padding:0 12px;} .brand .sub,.btn .txt{display:none;}
+    .wrap{padding:12px 10px 30px;}
+    .kpi{padding:10px;} .kpi .val{font-size:19px;}
+    .entete{display:none;}
+    .ligne,.somme{grid-template-columns:1fr 1fr 1fr;gap:4px 8px;padding:9px 6px;}
+    .ligne .nom,.somme .nom{grid-column:1 / 3;}
+    .ligne .fl{grid-row:1;grid-column:3;justify-self:end;width:20px;}
+    .ligne .piste{grid-column:1 / -1;margin:4px 0;}
+    .somme .vide{display:none;}
+    .somme .nom{grid-column:1 / -1;}
+    .ligne .num,.somme .num{text-align:left;font-size:13px;}
+    .ligne .num::before,.somme .num::before{content:attr(data-l);display:block;font-family:'Syne',sans-serif;font-size:11px;color:var(--muted);font-weight:400;}
+    .detail{padding:2px 6px 12px;}
+    .af .in{padding-left:16px;} .af .src{display:none;}
+  }
+  @media (prefers-reduced-motion:reduce){ *{transition:none !important;} }
+</style>
+</head>
+<body>
+<header class="app-header">
+  <div class="brand">
+    <div class="brand-logo">27</div>
+    <div><h1>Cap 2027</h1><div class="sub">Hors Atelier de Carole</div></div>
+  </div>
+  <div class="header-actions">
+    <a class="btn btn-ghost" href="mon_ecran.html" title="Retour à Mon écran">← <span>Mon écran</span></a>
+    <button class="btn btn-primary" id="btnRefresh" title="Actualiser">⟳ <span class="txt">Actualiser</span></button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="msg" id="msg" role="status">Chargement des quatre outils…</div>
+  <div id="contenu" hidden>
+    <section class="kpis" id="kpis" aria-label="L'année en bref"></section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2 id="titreMois">Mois par mois</h2>
+        <div class="tabs" role="group" aria-label="Choix de la vue">
+          <button id="tabCA" aria-pressed="true">Chiffre d'affaires HT</button>
+          <button id="tabEnc" aria-pressed="false">Encaissements TTC</button>
+        </div>
+      </div>
+      <div class="legend" id="legende"></div>
+      <div class="mois" id="mois"></div>
+      <div class="pied" id="pied"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Simulateur du réseau</h2><button class="btn btn-ghost" id="simReset">Remettre à zéro</button></div>
+      <div class="simu">
+        <div>
+          <label for="simN" id="simLbl">Variation du nombre d'abonnés</label>
+          <input type="range" id="simN" min="-10" max="20" step="1" value="0">
+          <div class="rang">
+            <label for="simM">À partir de</label><select id="simM"></select>
+            <label for="objIn">Objectif par mois (€ HT)</label><input id="objIn" type="number" min="0" step="1000" style="width:110px">
+          </div>
+        </div>
+        <div class="res" id="simRes" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>À faire pour fiabiliser 2027</h2></div>
+      <div id="afaire"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   CAP 2027 — prévision de l'année, en LECTURE SEULE (rien n'est écrit dans Airtable)
+   Sources : Table 1 (leads), Chantiers, VenteMateriel, Consommables (base CRM COMMERCIAUX)
+             Applicateurs (base du réseau, leads aerogommage)
+   Réglages repris de Mon écran (jeton, bases, prix de l'abonnement, liens) : même navigateur = rien à ressaisir.
+
+   VUE CHIFFRE D'AFFAIRES (HT)
+   • Chantiers signés : fiches Gestion chantiers, au mois d'intervention (à défaut « chantier prévu le »).
+   • Réseau : abonnés actuels (hors internes et départs) × abonnement, supposés constants.
+   • Vente matériel : commissions des ventes conclues, au mois de la commande (même règle que la jauge CA).
+   • Non signé : leads ouverts datés de 2027 (valorisation) + ventes matériel en cours datées de 2027 (commission).
+   • Reste à signer = objectif - (chantiers + réseau + vente). Le non signé n'est PAS déduit.
+   VUE ENCAISSEMENTS (TTC)
+   • Même lecture que « Trésorerie du mois » de Mon écran ; en plus, quand le solde d'un chantier signé n'est pas saisi,
+     il est estimé (valorisation + TVA - acompte) et affiché en hachuré au mois du chantier.
+   ========================================================= */
+const ANNEE = 2027;
+const T = { leads:'tblfp281M08EHR8b7', chantiers:'tbluIZhRtzzJQww2G', vente:'tbl2L9MhGw0qp9NCh' };
+const LS = k => 'monecran_' + k;
+function lire(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function ecrire(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+function nombre(v, def){ const n = parseFloat(v); return isNaN(n) ? def : n; }
+const cfg = {
+  token: lire(LS('token')) || lire('treso_at_token') || '',
+  base:  lire(LS('base'))  || lire('treso_at_base')  || 'appeDIbbdUiiO529W',
+  resBase:  lire(LS('reseau_base')) || 'appaGCOS3oYqU6DQh',
+  resToken: lire(LS('reseau_token')) || '',
+  prix: nombre(lire(LS('prixabo')), 300),
+  objectif: nombre(lire(LS('cap2027_objectif')), 25000),
+  url: {
+    leads:     lire(LS('url_leads'))     || 'https://aerogomm.github.io/crmcommerciaux/leads_commerciaux.html',
+    chantiers: lire(LS('url_chantiers')) || 'https://aerogomm.github.io/crmcommerciaux/gestion_chantiers.html',
+    vente:     lire(LS('url_vente'))     || 'https://aerogomm.github.io/vente-materiel/vente_materiel.html',
+    tiers:     lire(LS('url_tiers'))     || 'https://aerogomm.github.io/crm-prospection/tiers_externes.html'
+  }
+};
+cfg.url.reseau = cfg.url.tiers.replace(/[^/]*$/, 'leads_aerogommage.html');
+const TVA = 1.20, CONSO_DEFAUT = 800;          // mêmes valeurs que Mon écran
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s??'').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const euro = n => (Math.round(Number(n)||0)).toLocaleString('fr-FR')+' €';
+const num = v => Number(v)||0;
+const ymd = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const frDate = s => s ? s.slice(0,10).split('-').reverse().join('/') : '';
+const s_ = n => n>1 ? 's' : '';
+const MOIS = Array.from({length:12},(_,i)=>`${ANNEE}-${String(i+1).padStart(2,'0')}`);
+const NOMS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const horsCarole = r => !/carole/i.test(String(r.fields.Commercial||''));
+const nomDe = r => String(r.fields.Entreprise||'(sans nom)').split('\n')[0];
+
+const OUVERTS = ['contact a prendre','attente photos client','attente photo client','suivi dossier','visite technique a faire',
+  'visite technique programmee','devis a faire','ard','imminent'];
+const REALISES = ['termine / a facturer','termine','facture','solde'];
+const VENDUS = ['materiel vendu','installation a faire','commission due','commission payee','commission paye'];
+
+async function atList(base, token, table, champs, formule){
+  let out = [], offset = '';
+  do{
+    const p = new URLSearchParams();
+    champs.forEach(f=>p.append('fields[]',f));
+    if(formule) p.append('filterByFormula',formule);
+    p.append('pageSize','100'); if(offset) p.append('offset',offset);
+    const r = await fetch(`https://api.airtable.com/v0/${base}/${encodeURIComponent(table)}?${p}`,{headers:{Authorization:'Bearer '+token}});
+    if(!r.ok) throw new Error('Airtable '+r.status+' ('+(await r.text()).slice(0,120)+')');
+    const j = await r.json(); out = out.concat(j.records||[]); offset = j.offset||'';
+  }while(offset);
+  return out;
+}
+
+let D = null, vue = 'ca', ouvertsMois = new Set();
+async function charger(){
+  if(!cfg.token){
+    $('msg').innerHTML = 'Le jeton Airtable n\'est pas enregistré sur cet appareil. Ouvrez <a href="mon_ecran.html">Mon écran</a>, cliquez sur ⚙, enregistrez le jeton, puis revenez ici.';
+    return;
+  }
+  $('btnRefresh').disabled = true;
+  const err = [];
+  const essai = async (nom, f) => { try{ return await f(); }catch(e){ err.push(`${nom} : ${e.message}`); return null; } };
+  // l'une après l'autre : Airtable limite le nombre de requêtes par seconde
+  const leads = await essai('Leads commerciaux', ()=>atList(cfg.base,cfg.token,T.leads,['Entreprise','Commercial','Statut','Valorisation','DatePrevisionnelle']));
+  const chantiers = await essai('Gestion chantiers', ()=>atList(cfg.base,cfg.token,T.chantiers,['Entreprise','Commercial','Valorisation','StatutChantier',
+    'DateChantierPrevue','DateDebutIntervention','DateFinIntervention','Acompte','AcompteRecu','DateAcompte','SansAcompte','MontantFacture','DateFacture',
+    'DateReceptionSoldePrevue','Paye','TauxTVA','AutoliquidationTVA']));
+  const vente = await essai('Vente matériel', ()=>atList(cfg.base,cfg.token,T.vente,['Entreprise','Commercial','Statut','Valorisation','MontantCommission',
+    'DatePrevisionnelle','DateCommande','DateMiseEnRoute','DateCommission']));
+  const conso = await essai('Consommables', ()=>atList(cfg.base,cfg.token,'Consommables',['Mois','Montant']));
+  const apps = await essai('Réseau', ()=>atList(cfg.resBase,cfg.resToken||cfg.token,'Applicateurs',['nom','cat','interne','depart_reseau','debut_test','fin_test_override']));
+  D = { leads:leads||[], chantiers:chantiers||[], vente:vente||[], conso:{}, apps:apps||[] };
+  (conso||[]).forEach(r=>{ const m = String(r.fields.Mois||'').trim(); if(m) D.conso[m] = num(r.fields.Montant); });
+  $('msg').innerHTML = err.length ? '⚠ Lecture incomplète, les totaux ci-dessous sont faux tant que ce point n\'est pas réglé :<br>'+err.map(esc).join('<br>') : '';
+  $('contenu').hidden = false; $('btnRefresh').disabled = false;
+  rendre();
+}
+
+/* ---------- Calculs ---------- */
+function dateChantier(f){
+  return String((REALISES.includes(norm(f.StatutChantier)) && f.DateFinIntervention) || f.DateDebutIntervention || f.DateChantierPrevue || '').slice(0,10);
+}
+function abonnes(){ return D.apps.filter(r=>r.fields.cat==='abonne' && !r.fields.interne && !r.fields.depart_reseau).length; }
+function nbAbo(i){ const v = +$('simN').value, d = +$('simM').value; return Math.max(0, abonnes() + (i>=d ? v : 0)); }
+function leadsOuverts(){ return D.leads.filter(r=>horsCarole(r) && OUVERTS.includes(norm(r.fields.Statut))); }
+function ventesOuvertes(){ return D.vente.filter(r=>!VENDUS.includes(norm(r.fields.Statut)) && norm(r.fields.Statut)!=='sans suite'); }
+const lien = (outil, r) => `<a href="${esc(cfg.url[outil])}?openId=${r.id}" target="_blank" rel="noopener">${esc(nomDe(r))}</a>`;
+
+function calculCA(){
+  const M = MOIS.map((m,i)=>({ ch:0, re:nbAbo(i)*cfg.prix, ve:0, non:0, lignes:[], n:nbAbo(i) }));
+  const i_ = d => MOIS.indexOf(String(d||'').slice(0,7));
+  D.chantiers.filter(horsCarole).forEach(r=>{
+    const f = r.fields, d = dateChantier(f), i = i_(d); if(i<0) return;
+    M[i].ch += num(f.Valorisation); M[i].lignes.push(['s-ch', lien('chantiers',r), `Chantier signé, ${f.StatutChantier||''}`, d, num(f.Valorisation)]);
+  });
+  D.vente.filter(r=>VENDUS.includes(norm(r.fields.Statut))).forEach(r=>{
+    const f = r.fields, i = i_(f.DateCommande); if(i<0) return;
+    M[i].ve += num(f.MontantCommission); M[i].lignes.push(['s-ve', lien('vente',r), 'Commission, vente conclue', f.DateCommande, num(f.MontantCommission)]);
+  });
+  leadsOuverts().forEach(r=>{
+    const f = r.fields, i = i_(f.DatePrevisionnelle); if(i<0) return;
+    M[i].non += num(f.Valorisation); M[i].lignes.push(['s-de', lien('leads',r), `Non signé, ${f.Statut}`, f.DatePrevisionnelle, num(f.Valorisation)]);
+  });
+  ventesOuvertes().forEach(r=>{
+    const f = r.fields, i = i_(f.DatePrevisionnelle); if(i<0) return;
+    M[i].non += num(f.MontantCommission); M[i].lignes.push(['s-de', lien('vente',r), `Commission non signée, ${f.Statut}`, f.DatePrevisionnelle, num(f.MontantCommission)]);
+  });
+  M.forEach(x=>x.sur = x.ch + x.re + x.ve);
+  return M;
+}
+
+function calculEnc(){
+  const M = MOIS.map((m,i)=>{
+    const saisi = Object.prototype.hasOwnProperty.call(D.conso,m), c = (saisi ? D.conso[m] : CONSO_DEFAUT)*TVA;
+    return { ch:0, es:0, re:nbAbo(i)*cfg.prix*TVA, ve:c, n:nbAbo(i), lignes:[['s-ve','Consommables', saisi?'Saisi dans Commandes analysées':'800 € HT par défaut','',c]] };
+  });
+  let retard = 0, nRetard = 0;
+  const poser = (cle, cls, nom, quoi, d, v) => { const i = MOIS.indexOf(String(d||'').slice(0,7)); if(i<0 || !v) return; M[i][cle] += v; M[i].lignes.push([cls,nom,quoi,d,v]); };
+  D.chantiers.filter(horsCarole).forEach(r=>{
+    const f = r.fields, n = lien('chantiers',r);
+    const attendu = (v,d,recu) => { if(v && !recu && d && String(d).slice(0,10) < `${ANNEE}-01-01`){ retard += v; nRetard++; } };
+    if(num(f.Acompte)){ poser('ch','s-ch',n,f.AcompteRecu?'Acompte reçu':'Acompte attendu',f.DateAcompte,num(f.Acompte)); attendu(num(f.Acompte),f.DateAcompte,f.AcompteRecu); }
+    const dS = f.DateReceptionSoldePrevue || f.DateFacture;
+    if(num(f.MontantFacture)){ poser('ch','s-ch',n,f.Paye?'Solde reçu':'Solde attendu',dS,num(f.MontantFacture)); attendu(num(f.MontantFacture),dS,f.Paye); }
+    else if(num(f.Valorisation) && !f.Paye && norm(f.StatutChantier)!=='solde'){
+      const t = f.AutoliquidationTVA ? 0 : (f.TauxTVA===undefined || f.TauxTVA===null ? 20 : num(f.TauxTVA));
+      poser('es','s-es',n,`Solde estimé${f.AcompteRecu && !num(f.Acompte) ? ' (montant de l\'acompte non saisi, non déduit)' : ''}`, dS || dateChantier(f), num(f.Valorisation)*(1+t/100) - num(f.Acompte));
+    }
+  });
+  D.vente.filter(r=>VENDUS.includes(norm(r.fields.Statut)) && num(r.fields.MontantCommission)).forEach(r=>{
+    poser('ve','s-ve',lien('vente',r),'Commission', r.fields.DateCommission || r.fields.DateMiseEnRoute, num(r.fields.MontantCommission)*TVA);
+  });
+  M.forEach(x=>x.sur = x.ch + x.re + x.ve);
+  return { M, retard, nRetard };
+}
+
+/* ---------- Affichage ---------- */
+function rendre(){
+  const CA = calculCA(), E = calculEnc(), obj = cfg.objectif;
+  const som = (l,k) => l.reduce((a,x)=>a+(x[k]||0),0);
+  const sur = som(CA,'sur'), non = som(CA,'non'), reste = CA.reduce((a,x)=>a+Math.max(0,obj-x.sur),0);
+  const atteints = CA.filter(x=>x.sur>=obj).length;
+  // part des dossiers clos qui ont été signés (leads hors Carole)
+  const clos = D.leads.filter(r=>horsCarole(r) && r.fields.Statut && !OUVERTS.includes(norm(r.fields.Statut)));
+  const perdus = clos.filter(r=>norm(r.fields.Statut)==='sans suite').length, part = clos.length ? Math.round((clos.length-perdus)/clos.length*100) : 0;
+
+  $('kpis').innerHTML = [
+    ['Déjà sûr en '+ANNEE, euro(sur), `chantiers ${euro(som(CA,'ch'))}, réseau ${euro(som(CA,'re'))}${som(CA,'ve')?`, matériel ${euro(som(CA,'ve'))}`:''}`, 'atteint'],
+    ['Objectif de l\'année', euro(obj*12), `${euro(obj)} par mois`, ''],
+    ['Reste à signer', euro(reste), `${atteints} mois sur 12 ${atteints>1?'atteignent':'atteint'} l'objectif`, reste?'manque':'atteint'],
+    ['Devis et dossiers non signés', euro(non), part ? `à ce jour, ${part} % de vos dossiers clos ont été signés` : 'datés de '+ANNEE, '']
+  ].map(k=>`<div class="kpi"><div class="lbl">${esc(k[0])}</div><div class="val ${k[3]}">${k[1]}</div><div class="hint">${esc(k[2])}</div></div>`).join('');
+
+  const ca = vue==='ca', M = ca ? CA : E.M;
+  const extra = ca ? 'non' : 'es';
+  $('tabCA').setAttribute('aria-pressed',ca); $('tabEnc').setAttribute('aria-pressed',!ca);
+  $('legende').innerHTML = `<span><i class="s-ch"></i>Chantiers</span><span><i class="s-re"></i>Réseau</span><span><i class="s-ve"></i>Vente matériel</span>`
+    + (ca ? `<span><i class="s-de"></i>Non signé</span><span><i class="trait"></i>Objectif ${euro(obj)}</span>` : `<span><i class="s-es"></i>Solde estimé</span>`);
+  const L = ca ? ['Sûr','Non signé','Reste à signer'] : ['Attendu','Estimé','Total'];
+  const max = Math.max(1, ca?obj:0, ...M.map(x=>x.sur+x[extra]))*1.03, pc = v => Math.max(0,v/max*100).toFixed(2)+'%';
+  const dernier = x => { if(!ca) return `<span class="num" data-l="${L[2]}">${euro(x.sur+x.es)}</span>`;
+    const r = Math.max(0,obj-x.sur); return `<span class="num ${r?'manque':'atteint'}" data-l="${L[2]}">${r?euro(r):'✓ atteint'}</span>`; };
+  $('mois').innerHTML = `<div class="entete"><span>Mois</span><span></span>${L.map(l=>`<span>${l}</span>`).join('')}<span></span></div>`
+    + M.map((x,i)=>`<details class="m" data-i="${i}" ${ouvertsMois.has(i)?'open':''}><summary class="ligne">
+      <span class="nom">${NOMS[i]}</span>
+      <div class="piste"><div class="barre"><div class="s-ch" style="width:${pc(x.ch)}"></div><div class="s-re" style="width:${pc(x.re)}"></div><div class="s-ve" style="width:${pc(x.ve)}"></div><div class="${ca?'s-de':'s-es'}" style="width:${pc(x[extra])}"></div></div>${ca?`<div class="repere" style="left:${pc(obj)}"></div>`:''}</div>
+      <span class="num" data-l="${L[0]}">${euro(x.sur)}</span><span class="num ${x[extra]?'':'zero'}" data-l="${L[1]}">${euro(x[extra])}</span>${dernier(x)}<span class="fl">›</span></summary>
+      <div class="detail"><table>${[['s-re','Abonnements du réseau',`${x.n} abonné${s_(x.n)} × ${euro(cfg.prix*(ca?1:TVA))}`,'',x.re], ...x.lignes.slice().sort((a,b)=>b[4]-a[4])]
+        .map(l=>`<tr><td>${l[1]}</td><td class="q">${esc(l[2])}${l[3]?', '+frDate(l[3]):''}</td><td class="num">${l[4]?euro(l[4]):'<span class="manque">montant vide</span>'}</td></tr>`).join('')}</table></div></details>`).join('')
+    + `<div class="somme"><span class="nom">Année</span><span class="vide"></span><span class="num" data-l="${L[0]}">${euro(som(M,'sur'))}</span><span class="num" data-l="${L[1]}">${euro(som(M,extra))}</span>`
+    + `<span class="num ${ca&&reste?'manque':''}" data-l="${L[2]}">${ca?euro(reste):euro(som(M,'sur')+som(M,'es'))}</span><span class="vide"></span></div>`;
+  $('mois').querySelectorAll('details.m').forEach(d=>d.addEventListener('toggle',()=>{ d.open ? ouvertsMois.add(+d.dataset.i) : ouvertsMois.delete(+d.dataset.i); }));
+  $('pied').textContent = ca
+    ? `Touchez un mois pour voir les dossiers. Le réseau suppose ${abonnes()} abonnés toute l'année, sans départ ni mois offert. Le non signé n'est jamais déduit du reste à signer.`
+    : `Encaissements prévus, avant vos dépenses. ${E.nRetard ? `En plus : ${euro(E.retard)} (${E.nRetard} règlement${s_(E.nRetard)}) prévus avant le 1er janvier ${ANNEE} et pas encore reçus.` : ''}`;
+
+  // simulateur
+  const v = +$('simN').value, d = +$('simM').value, gain = CA.reduce((a,x)=>a+(x.n-abonnes())*cfg.prix,0);
+  $('simLbl').textContent = `Variation du nombre d'abonnés : ${v>0?'+':''}${v}`;
+  $('simRes').innerHTML = v===0
+    ? `<div class="val">${abonnes()} abonnés</div><p>Déplacez le curseur : les mois au-dessus se recalculent.</p>`
+    : `<div class="val ${gain>=0?'atteint':'manque'}">${gain>=0?'+':'−'} ${euro(Math.abs(gain))}</div><p>sur ${ANNEE}, en passant de ${abonnes()} à ${abonnes()+v} abonnés à partir de ${NOMS[d]}. Simulation en cours : elle est comprise dans les chiffres au-dessus.</p>`;
+  if(document.activeElement!==$('objIn')) $('objIn').value = obj;
+  rendreAFaire();
+}
+
+function rendreAFaire(){
+  const auj = ymd(new Date()), dans30 = ymd(new Date(Date.now()+30*864e5));
+  const G = [], val = r => num(r.fields.Valorisation), com = r => num(r.fields.MontantCommission);
+  const ajouter = (titre, src, aide, l) => { if(l.length) G.push({titre,src,aide,l}); };
+  const ligneL = (r,q) => [lien('leads',r), q, val(r)], ligneC = (r,q) => [lien('chantiers',r), q, val(r)];
+  const LO = leadsOuverts(), dp = r => String(r.fields.DatePrevisionnelle||'').slice(0,10);
+  const tri = l => l.sort((a,b)=>(b[2]||0)-(a[2]||0));
+
+  ajouter('Date proche, mais devis pas encore envoyé','Leads commerciaux','Prévus dans moins de 30 jours et encore avant l\'étape ARD.',
+    tri(LO.filter(r=>dp(r)>=auj && dp(r)<=dans30 && !['ard','imminent'].includes(norm(r.fields.Statut))).map(r=>ligneL(r,`${r.fields.Statut}, prévu le ${frDate(dp(r))}`))));
+
+  const C = D.chantiers.filter(horsCarole), st = r => norm(r.fields.StatutChantier);
+  ajouter('Acompte à demander ou à recevoir','Gestion chantiers','Chantiers signés dont l\'acompte n\'est pas encore encaissé.',
+    tri(C.filter(r=>['acompte a demander','attente reception acompte'].includes(st(r)) && !r.fields.AcompteRecu && !r.fields.SansAcompte)
+      .map(r=>ligneC(r,`${r.fields.StatutChantier}${r.fields.DateAcompte?`, attendu le ${frDate(r.fields.DateAcompte)}`:''}`))));
+  ajouter('Chantier signé sans date valable','Gestion chantiers','Date vide, ou déjà passée alors que le chantier n\'a pas commencé : il manque dans la prévision.',
+    tri(C.filter(r=>['acompte a demander','attente reception acompte','a programmer','chantier programme'].includes(st(r)) && dateChantier(r.fields) < auj)
+      .map(r=>ligneC(r, dateChantier(r.fields) ? `${r.fields.StatutChantier}, prévu le ${frDate(dateChantier(r.fields))}` : `${r.fields.StatutChantier}, date vide`))));
+
+  ajouter('Dossier sans date prévisionnelle valable','Leads commerciaux',`Date vide, passée ou après ${ANNEE} : ces dossiers ne comptent dans aucun mois.`,
+    tri(LO.filter(r=>!dp(r) || dp(r)<auj || dp(r)>`${ANNEE}-12-31`).map(r=>ligneL(r,`${r.fields.Statut}, ${dp(r)?'date : '+frDate(dp(r)):'date vide'}`))));
+  ajouter(`Dossier daté de ${ANNEE}, mais sans montant`,'Leads commerciaux','Le mois est connu, il manque la valorisation.',
+    LO.filter(r=>dp(r).startsWith(String(ANNEE)) && !val(r)).map(r=>ligneL(r,`${r.fields.Statut}, prévu le ${frDate(dp(r))}`)));
+  ajouter('Vente en cours sans date prévisionnelle valable','Vente matériel','Montant affiché : votre commission HT.',
+    tri(ventesOuvertes().filter(r=>!dp(r) || dp(r)<auj).map(r=>[lien('vente',r), `${r.fields.Statut}, ${dp(r)?'date : '+frDate(dp(r)):'date vide'}`, com(r)])));
+
+  const finTest = f => { if(f.fin_test_override) return String(f.fin_test_override).slice(0,10); if(!f.debut_test) return '';
+    const d = new Date(String(f.debut_test).slice(0,10)+'T00:00:00'); d.setDate(d.getDate()+60); return ymd(d); };
+  const tests = D.apps.filter(r=>r.fields.cat==='decouverte' && !r.fields.depart_reseau && finTest(r.fields) && finTest(r.fields)<auj);
+  ajouter('Test découverte terminé, sans décision','Leads aérogommage',`À valider en abonné ou à classer sans suite. Si tous s'abonnaient : ${euro(tests.length*cfg.prix)} HT de plus par mois.`,
+    tests.sort((a,b)=>String(a.fields.nom).localeCompare(String(b.fields.nom))).map(r=>[`<a href="${esc(cfg.url.reseau)}?app=${r.id}" target="_blank" rel="noopener">${esc(r.fields.nom)}</a>`, `test fini le ${frDate(finTest(r.fields))}`, null]));
+
+  const ouv = new Set([...$('afaire').querySelectorAll('details[open]')].map(d=>d.dataset.t));
+  $('afaire').innerHTML = G.length ? G.map(g=>`<details class="af" data-t="${esc(g.titre)}" ${ouv.has(g.titre)?'open':''}><summary><span class="nb">${g.l.length}</span><span class="t">${esc(g.titre)}</span><span class="src">${esc(g.src)}</span></summary>
+    <div class="in"><p>${esc(g.aide)}</p><table>${g.l.map(l=>`<tr><td>${l[0]}</td><td class="q">${esc(l[1])}</td><td class="num">${l[2]===null?'':l[2]?euro(l[2]):'<span class="zero">montant vide</span>'}</td></tr>`).join('')}</table></div></details>`).join('')
+    : '<div class="ok">✅ Rien à corriger : toutes les fiches ont une date et un montant.</div>';
+}
+
+$('simM').innerHTML = NOMS.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
+$('simN').oninput = rendre; $('simM').onchange = rendre;
+$('simReset').onclick = ()=>{ $('simN').value = 0; $('simM').value = 0; rendre(); };
+$('objIn').oninput = e => { const n = parseFloat(e.target.value); if(isNaN(n) || n<0) return; cfg.objectif = n; ecrire(LS('cap2027_objectif'), String(n)); rendre(); };
+$('tabCA').onclick = ()=>{ vue='ca'; rendre(); }; $('tabEnc').onclick = ()=>{ vue='enc'; rendre(); };
+$('btnRefresh').onclick = charger;
+charger();
+</script>
+</body>
+</html>

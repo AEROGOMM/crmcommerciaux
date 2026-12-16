@@ -70,6 +70,8 @@
   .btn-taches:hover{opacity:.9;}
   .btn-objectifs{background:#F5C542;color:#000;}
   .btn-objectifs:hover{opacity:.9;}
+  .btn-cap{background:#7DD87A;color:#000;}
+  .btn-cap:hover{opacity:.9;}
 
   .wrap{flex:1 1 auto;display:flex;flex-direction:column;width:100%;max-width:1600px;margin:0 auto;padding:14px 20px 18px;}
 
@@ -494,10 +496,12 @@
     .side .panel + .panel{margin-top:12px;}
   }
   /* ---------- Téléphone ---------- */
+  @media (max-width:1150px){ #btnIA .txt,#btnCap .txt{display:none;} }
   @media (max-width:700px){
-    .app-header{padding:0 12px;}
+    .app-header{padding:8px 12px;height:auto;flex-wrap:wrap;gap:8px;}
+    .header-actions{gap:6px;flex-wrap:wrap;width:100%;} .header-actions select{flex:1 1 80px;min-width:0;} .header-actions .btn{padding:8px 9px;}
     .brand .sub,.clock,.ticker,.ticker-edit{display:none;}
-    #btnRefresh .txt,#btnTaches .txt,#btnObjectifs .txt{display:none;}
+    #btnRefresh .txt,#btnTaches .txt,#btnObjectifs .txt,#btnCap .txt{display:none;}
     .wrap{padding:10px 10px 12px;}
     .greet{margin-bottom:8px;}
     .greet h2{font-size:17px;}
@@ -584,6 +588,7 @@
     </select>
     <button class="btn btn-ia" id="btnIA" title="Mes abonnements IA : coût, utilité, rentabilité">🤖 <span class="txt">Abonnements IA</span></button>
     <a class="btn btn-objectifs" id="btnObjectifs" href="https://aerogomm.github.io/crmcommerciaux/objectifs.html" title="Mes objectifs, mon planning et mes règles d'or">🎯 <span class="txt">Objectifs</span></a>
+    <a class="btn btn-cap" id="btnCap" href="https://aerogomm.github.io/crmcommerciaux/cap_2027.html" title="Cap 2027 : prévision mois par mois, encaissements et dossiers à compléter">📈 <span class="txt">Cap 2027</span></a>
     <a class="btn btn-taches" id="btnTaches" href="https://aerogomm.github.io/crm-prospection/tous_dossiers.html" title="Ouvrir toutes les tâches du jour (tous les CRM)">📋 <span class="txt">Tâches du jour</span></a>
     <button class="btn btn-primary" id="btnRefresh" title="Actualiser">⟳ <span class="txt">Actualiser</span></button>
     <button class="btn btn-ghost" id="btnConfig" title="Configuration">⚙</button>
